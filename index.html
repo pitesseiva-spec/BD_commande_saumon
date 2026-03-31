@@ -837,7 +837,7 @@ function printInvoice(){
 '.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
 '.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:#1a1a1a}'+
 '.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
-'.commande-badge{display:inline-block;border:1px solid #c8a96e;color:#c8a96e;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px}'+
+'.commande-badge{display:block;border:2px solid #c8a96e;color:#c8a96e;font-size:28px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:8px 14px;border-radius:4px;margin-top:8px;text-align:center;font-family:\'Playfair Display\',serif}'+
 
 /* SECTION CLIENT */
 '.section{margin-bottom:24px}'+
@@ -889,7 +889,6 @@ function printInvoice(){
 '<div class="section">'+
   '<div class="section-label">Client</div>'+
   '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
-  '<div class="client-detail">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'<br>'+cmd.email+'  &nbsp;·&nbsp;  '+cmd.tel+'</div>'+
 '</div>'+
 
 /* RÉSUMÉ */
@@ -1253,7 +1252,6 @@ function exportAllPDF(){
       '<div class="section">'+
         '<div class="section-label">Client</div>'+
         '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
-        '<div class="client-detail">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'<br>'+cmd.email+'&nbsp;&nbsp;·&nbsp;&nbsp;'+cmd.tel+'</div>'+
       '</div>'+
       '<div class="summary">'+
         '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
@@ -1294,7 +1292,7 @@ function exportAllPDF(){
 '.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
 '.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700}'+
 '.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
-'.commande-badge{display:inline-block;border:1px solid #c8a96e;color:#c8a96e;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px}'+
+'.commande-badge{display:block;border:2px solid #c8a96e;color:#c8a96e;font-size:28px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:8px 14px;border-radius:4px;margin-top:8px;text-align:center;font-family:\'Playfair Display\',serif}'+
 '.section{margin-bottom:24px}'+
 '.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}'+
 '.client-name{font-size:16px;font-weight:700;margin-bottom:3px}'+
