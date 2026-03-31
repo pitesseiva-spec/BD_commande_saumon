@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SaumonFestif · Facturation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#1a1a1a}
+
+/* ── HEADER ── */
+#hdr{position:fixed;top:0;left:0;right:0;height:56px;background:#1a1a1a;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:200}
+.logo{font-family:'Playfair Display','Georgia',serif;font-size:20px;color:#fff;font-weight:700;white-space:nowrap}
+.logo span{color:#c8a96e}
+#hdr-right{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+
+/* ── BANNIÈRE SESSION ── */
+#restore-banner{display:none;position:fixed;top:56px;left:0;right:0;background:#1a1a1a;border-bottom:2px solid #c8a96e;padding:10px 24px;z-index:190;align-items:center;justify-content:space-between;gap:12px}
+
+/* ── LAYOUT PRINCIPAL ── */
+/* La colonne gauche est fixed, la droite a un margin-left */
+#left-col{
+  position:fixed;
+  top:56px;
+  left:0;
+  width:300px;
+  bottom:0;
+  background:#f5f2ed;
+  border-right:1px solid #e8e4de;
+  display:none;
+  flex-direction:column;
+  padding:16px 12px;
+  overflow:hidden;
+  z-index:100;
+}
+#cmd-list{flex:1;overflow-y:auto;min-height:0}
+
+#right-col{
+  margin-left:300px;
+  padding:16px 20px;
+  min-height:calc(100vh - 56px);
+}
+
+/* ── ÉTAPES CENTRÉES ── */
+.step-center{
+  max-width:480px;
+  margin:80px auto;
+  text-align:center;
+}
+
+/* ── COMPOSANTS ── */
+.btn{cursor:pointer;border:none;border-radius:4px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.5px;transition:all .15s;padding:10px 20px}
+.btn-gold{background:#c8a96e;color:#fff}.btn-gold:hover{background:#b8975a;transform:translateY(-1px)}
+.btn-gold:disabled{background:#ddd;color:#aaa;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:#666;border:1px solid #ddd}.btn-ghost:hover{background:#fff}
+.card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
+.scan-input{font-size:28px;font-weight:700;width:100%;border:3px solid #c8a96e;border-radius:8px;padding:14px 20px;text-align:center;outline:none;background:#fffdf8;font-family:inherit;color:#1a1a1a;letter-spacing:2px}
+.scan-input:focus{border-color:#1a1a1a;box-shadow:0 0 0 3px rgba(200,169,110,.2)}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge-petite{background:#e8f4e8;color:#2d6a2d}.badge-moyenne{background:#fff3e0;color:#b36a00}.badge-grande{background:#fce4ec;color:#ad1457}
+.prog{height:5px;background:#e8e4de;border-radius:3px;overflow:hidden;margin-top:5px}
+.prog-fill{height:100%;background:#c8a96e;border-radius:3px;transition:width .3s}.prog-fill.done{background:#4caf50}
+.cmd-row{cursor:pointer;border:2px solid transparent;border-radius:7px;padding:10px 12px;background:#fff;transition:all .15s;margin-bottom:6px;font-size:13px}
+.cmd-row:hover{border-color:#c8a96e}.cmd-row.sel{border-color:#1a1a1a;background:#fffdf8}.cmd-row.ok{border-color:#4caf50}
+.tab{padding:7px 14px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;border:none;font-family:inherit;transition:all .15s;background:transparent;color:#888}
+.tab.active{background:#1a1a1a;color:#fff}
+.feedback{padding:10px 16px;border-radius:6px;font-weight:700;text-align:center;animation:fi .2s;margin-top:8px}
+.fb-ok{background:#e8f4e8;color:#2d6a2d;border:1px solid #a5d6a7}.fb-err{background:#fce4ec;color:#ad1457;border:1px solid #f48fb1}
+@keyframes fi{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.tag{display:inline-flex;align-items:center;gap:5px;background:#f8f5f0;border:1px solid #e8e4de;border-radius:4px;padding:3px 8px;font-size:12px;font-weight:600;margin:2px}
+.tag button{background:none;border:none;cursor:pointer;color:#aaa;font-size:13px;padding:0;line-height:1}.tag button:hover{color:#e53935}
+.drop{border:2px dashed #c8a96e;border-radius:10px;padding:36px;cursor:pointer;transition:all .2s;text-align:center}
+.drop:hover,.drop.dov{background:#fffdf5;border-color:#b8975a}
+.stat-row{display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #f0ede8}
+.stat{flex:1;background:#f8f5f0;border-radius:6px;padding:10px 12px}
+.stat-label{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#bbb;margin-bottom:3px}
+.stat-val{font-weight:700;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{border-bottom:2px solid #1a1a1a}
+th{padding:7px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#888;font-weight:700}
+th.r{text-align:right}
+tbody tr{border-bottom:1px solid #f0ede8}
+td{padding:9px 8px;vertical-align:middle}
+td.r{text-align:right;font-weight:600}
+tfoot tr{border-top:2px solid #1a1a1a}
+tfoot td{padding:12px 8px;font-weight:700;font-size:13px}
+tfoot td.r{font-size:18px;color:#c8a96e}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#c8a96e;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="hdr">
+  <div class="logo">Saumon<span>Festif</span>
+    <span style="font-size:11px;color:#555;font-weight:400;margin-left:10px;letter-spacing:1px;font-family:sans-serif;text-transform:uppercase">Facturation</span>
+  </div>
+  <div id="hdr-right">
+    <span id="hdr-filename" style="font-size:11px;color:#666;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <input id="file-input" type="file" accept=".xlsx,.xls" style="display:none"/>
+    <button class="btn btn-ghost" id="btn-open" style="font-size:11px;padding:5px 12px;color:#bbb;border-color:#3a3a3a" onclick="document.getElementById('file-input').click()">📂 Ouvrir</button>
+    <span id="hdr-prix-wrap" style="display:none;align-items:center;gap:8px">
+      <span style="color:#444">|</span>
+      <span style="color:#888;font-size:11px">Prix/kg :</span>
+      <span id="hdr-prix-val" style="color:#c8a96e;font-weight:700;font-size:14px"></span>
+      <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px;color:#888;border-color:#3a3a3a" onclick="showStep('prix')">Modifier</button>
+      <span style="color:#444">|</span>
+      <button class="btn btn-gold" id="btn-export-all" style="font-size:11px;padding:5px 12px" onclick="exportAllPDF()">📥 Exporter tout</button>
+      <span style="color:#444">|</span>
+      <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;color:#e53935;border-color:#4a2020" onclick="resetAllEntries()">🗑 Effacer</button>
+    </span>
+    <span id="save-indicator" style="font-size:10px;color:#555"></span>
+  </div>
+</div>
+
+<!-- BANNIÈRE SESSION -->
+<div id="restore-banner">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="font-size:18px">💾</span>
+    <div>
+      <div style="color:#c8a96e;font-weight:700;font-size:12px">Session précédente trouvée</div>
+      <div id="restore-info" style="color:#888;font-size:11px;margin-top:1px"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="restoreSession()">↩ Reprendre</button>
+    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;color:#666;border-color:#444" onclick="dismissRestore()">Nouvelle session</button>
+  </div>
+</div>
+
+<!-- COLONNE GAUCHE (fixed) -->
+<div id="left-col">
+  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#aaa;margin-bottom:8px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between">
+    <span>Commandes (<span id="cmd-count">0</span>)</span>
+    <span id="debug-btn" onclick="showDebug()" style="cursor:pointer;color:#c8a96e;font-size:10px;text-decoration:underline">debug</span>
+  </div>
+  <div style="position:relative;margin-bottom:8px;flex-shrink:0">
+    <input id="search-input" type="text" placeholder="🔍 Rechercher…"
+      oninput="renderCmdList()"
+      style="width:100%;padding:7px 28px 7px 10px;border:1.5px solid #e8e4de;border-radius:6px;font-family:inherit;font-size:12px;color:#1a1a1a;background:#fff;outline:none"
+      onfocus="this.style.borderColor='#c8a96e'" onblur="this.style.borderColor='#e8e4de'"/>
+    <span id="search-clear" onclick="clearSearch()"
+      style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;color:#aaa;font-size:15px">×</span>
+  </div>
+  <div id="cmd-list"></div>
+</div>
+
+<!-- CONTENU PRINCIPAL -->
+<div id="main-wrap" style="margin-top:56px">
+
+  <!-- ÉTAPE 1 : fichier -->
+  <div id="step-file" class="step-center">
+    <div style="font-size:48px;margin-bottom:14px">🐟</div>
+    <div style="font-family:'Playfair Display','Georgia',serif;font-size:24px;font-weight:700;margin-bottom:8px">Ouvrir les commandes</div>
+    <div style="color:#888;font-size:14px;margin-bottom:24px">Sélectionne ou glisse-dépose ton fichier Excel</div>
+    <div id="file-error" style="display:none;background:#fce4ec;color:#ad1457;border:1px solid #f48fb1;border-radius:6px;padding:10px;margin-bottom:14px;font-size:13px"></div>
+    <div class="drop" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div style="font-size:32px;margin-bottom:8px">📂</div>
+      <div style="font-weight:600;font-size:14px;color:#555;margin-bottom:4px" id="drop-label">Cliquer ou glisser un fichier ici</div>
+      <div style="font-size:11px;color:#bbb">Formats : .xlsx · .xls</div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 : prix -->
+  <div id="step-prix" class="step-center" style="display:none">
+    <div id="prix-loaded-info" style="background:#f0faf0;border:1px solid #a5d6a7;border-radius:6px;padding:10px 14px;margin-bottom:20px;font-size:13px;color:#2d6a2d"></div>
+    <div style="font-family:'Playfair Display','Georgia',serif;font-size:24px;font-weight:700;margin-bottom:6px">Prix du saumon</div>
+    <div style="color:#888;font-size:13px;margin-bottom:20px">Prix au kilogramme pour cette session</div>
+    <div style="position:relative">
+      <input id="prix-input" type="number" step="0.05" min="0" placeholder="45.00"
+        style="font-size:32px;font-weight:700;border:3px solid #c8a96e;border-radius:8px;padding:12px 80px 12px 16px;text-align:center;width:100%;margin-bottom:6px;outline:none;font-family:inherit;color:#1a1a1a;background:#fffdf8"
+        onkeydown="if(event.key==='Enter') confirmPrix()"/>
+      <span style="position:absolute;right:16px;top:50%;transform:translateY(-58%);font-size:13px;font-weight:700;color:#c8a96e">CHF/kg</span>
+    </div>
+    <div style="font-size:11px;color:#bbb;margin-bottom:16px">Entrée ou clic pour valider</div>
+    <button class="btn btn-gold" style="width:100%;padding:13px;font-size:14px" onclick="confirmPrix()">Démarrer →</button>
+  </div>
+
+  <!-- ÉTAPE 3 : app (right-col) -->
+  <div id="step-app" style="display:none">
+    <div id="right-col">
+      <div id="right-panel">
+        <div class="card" style="text-align:center;padding:60px 24px;color:#ccc">
+          <div style="font-size:40px;margin-bottom:12px">←</div>
+          <div style="font-size:14px;font-weight:600;color:#aaa">Sélectionne une commande</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+var commandes = [];
+var prixKg = 0;
+var selectedFacture = null;
+var plaques = {};
+var scanTaille = 'petite';
+var currentView = 'scan';
+
+var TAILLE_KEYS = ['petite','moyenne','grande'];
+var TAILLE_LABELS = {petite:'Petite (500–700g)',moyenne:'Moyenne (700–1000g)',grande:'Grande (1000–1500g)'};
+
+function fmt(n){ return n.toFixed(2).replace('.',',') + ' CHF'; }
+function fmtKg(n){ return n.toFixed(3).replace('.',',') + ' kg'; }
+function fmtG(kg){ return Math.round(kg*1000) + ' g'; }
+
+// ═══════════════════════════════════════════════════════
+// SAUVEGARDE AUTOMATIQUE (localStorage)
+// ═══════════════════════════════════════════════════════
+var LS_KEY = 'saumonFestif_session';
+
+function saveSession(){
+  try {
+    var d = new Date();
+    var ts = d.toLocaleDateString('fr-CH') + ' ' + d.toLocaleTimeString('fr-CH', {hour:'2-digit',minute:'2-digit'});
+    var session = {
+      savedAt: ts,
+      commandes: commandes,
+      prixKg: prixKg,
+      plaques: plaques,
+      selectedFacture: selectedFacture,
+    };
+    localStorage.setItem(LS_KEY, JSON.stringify(session));
+    updateSaveIndicator(ts);
+  } catch(e) { /* silencieux */ }
+}
+
+function loadSession(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    var session = JSON.parse(raw);
+    if(!session.commandes || session.commandes.length === 0) return false;
+    commandes       = session.commandes;
+    prixKg          = session.prixKg || 0;
+    plaques         = session.plaques || {};
+    selectedFacture = session.selectedFacture || null;
+    return session;
+  } catch(e) { return false; }
+}
+
+function clearSession(){
+  localStorage.removeItem(LS_KEY);
+}
+
+function restoreSession(){
+  // Session already loaded in state vars — just rebuild the UI
+  var rb = document.getElementById('restore-banner');
+  rb.style.display = 'none';
+  adjustForBanner(false);
+  document.getElementById('hdr-filename').textContent = '📄 Session restaurée';
+  document.getElementById('btn-open').textContent = '🔄 Changer de fichier';
+  document.getElementById('hdr-prix-val').textContent = prixKg.toFixed(2).replace('.',',') + ' CHF';
+  document.getElementById('hdr-prix-wrap').style.display = 'flex';
+  renderCmdList();
+  document.getElementById('cmd-count').textContent = commandes.length;
+  showStep('app');
+  // Re-select last selected command
+  if(selectedFacture){
+    var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
+    if(cmd) renderRight('scan');
+  }
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){ var s=JSON.parse(raw); updateSaveIndicator(s.savedAt); }
+}
+
+function dismissRestore(){
+  clearSession();
+  commandes=[]; prixKg=0; plaques={}; selectedFacture=null;
+  document.getElementById('restore-banner').style.display = 'none';
+  adjustForBanner(false);
+}
+
+function updateSaveIndicator(ts){
+  var el = document.getElementById('save-indicator');
+  if(el){ el.textContent = '💾 Sauvegardé ' + ts; el.style.opacity='1'; }
+}
+
+// Restaurer la session au chargement de la page
+window.addEventListener('load', function(){
+  var session = loadSession();
+  if(session && commandes.length > 0){
+    // Afficher la bannière de reprise
+    var banner = document.getElementById('restore-banner');
+    if(banner){
+      document.getElementById('restore-info').textContent =
+        commandes.length + ' commandes  ·  prix ' + prixKg.toFixed(2).replace('.',',') + ' CHF/kg  ·  sauvegardé le ' + session.savedAt;
+      banner.style.display = 'flex';
+      adjustForBanner(true);
+    }
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// STEPS
+// ═══════════════════════════════════════════════════════
+function adjustForBanner(visible){
+  var bannerH = visible ? 42 : 0;
+  var topOffset = 56 + bannerH;
+  var lc = document.getElementById('left-col');
+  if(lc) lc.style.top = topOffset + 'px';
+  var mw = document.getElementById('main-wrap');
+  if(mw) mw.style.marginTop = topOffset + 'px';
+}
+
+function showStep(step){
+  document.getElementById('step-file').style.display = step==='file' ? 'block' : 'none';
+  document.getElementById('step-prix').style.display = step==='prix' ? 'block' : 'none';
+  document.getElementById('step-app').style.display  = step==='app'  ? 'block' : 'none';
+  // Colonne gauche : visible seulement dans l'app
+  var lc = document.getElementById('left-col');
+  if(lc) lc.style.display = step==='app' ? 'flex' : 'none';
+  // right-col : margin-left 300px seulement dans l'app
+  var mw = document.getElementById('main-wrap');
+  if(mw) mw.style.marginLeft = step==='app' ? '300px' : '0';
+  if(step==='prix') setTimeout(function(){ document.getElementById('prix-input').focus(); },80);
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE
+// ═══════════════════════════════════════════════════════
+document.getElementById('file-input').addEventListener('change', function(e){
+  if(e.target.files[0]) handleFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+var dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('dov'); });
+dz.addEventListener('dragleave', function(){ dz.classList.remove('dov'); });
+dz.addEventListener('drop', function(e){
+  e.preventDefault(); dz.classList.remove('dov');
+  var f = e.dataTransfer.files[0];
+  if(f && (f.name.endsWith('.xlsx')||f.name.endsWith('.xls'))) handleFile(f);
+  else showFileError('Format non supporté — utilise .xlsx ou .xls');
+});
+
+function showFileError(msg){
+  var el = document.getElementById('file-error');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function handleFile(file){
+  document.getElementById('file-error').style.display = 'none';
+  document.getElementById('drop-label').textContent = 'Chargement…';
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      var data = parseXLSX(e.target.result);
+      if(data.length === 0) throw new Error('Aucune commande trouvée dans le fichier.');
+      commandes = data;
+      plaques = {};
+      selectedFacture = null;
+      document.getElementById('hdr-filename').textContent = '📄 ' + file.name;
+      document.getElementById('btn-open').textContent = '🔄 Changer de fichier';
+      document.getElementById('prix-loaded-info').innerHTML =
+        '✓ <strong>'+data.length+' commandes</strong> chargées depuis <em>'+file.name+'</em>';
+      document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
+      document.getElementById('restore-banner').style.display = 'none';
+      saveSession();
+      showStep('prix');
+    } catch(err){
+      document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
+      showFileError(err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ═══════════════════════════════════════════════════════
+// PRIX
+// ═══════════════════════════════════════════════════════
+function confirmPrix(){
+  var val = parseFloat(document.getElementById('prix-input').value);
+  if(isNaN(val)||val<=0) return;
+  prixKg = val;
+  document.getElementById('hdr-prix-val').textContent = val.toFixed(2).replace('.',',') + ' CHF';
+  document.getElementById('hdr-prix-wrap').style.display = 'flex';
+  renderCmdList();
+  document.getElementById('cmd-count').textContent = commandes.length;
+  saveSession();
+  showStep('app');
+}
+
+// ═══════════════════════════════════════════════════════
+// COMMANDES LIST
+// ═══════════════════════════════════════════════════════
+function renderCmdList(){
+  var list = document.getElementById('cmd-list');
+  list.innerHTML = '';
+
+  // Récupérer la recherche
+  var searchEl = document.getElementById('search-input');
+  var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+  // Afficher/masquer le bouton reset
+  var clearBtn = document.getElementById('search-clear');
+  if(clearBtn) clearBtn.style.display = q ? 'inline' : 'none';
+
+  // Filtrer
+  var filtered = commandes.filter(function(c){
+    if(!q) return true;
+    return (c.prenom+' '+c.nom).toLowerCase().includes(q)
+        || c.facture.toLowerCase().includes(q)
+        || c.ville.toLowerCase().includes(q)
+        || c.email.toLowerCase().includes(q);
+  });
+
+  // Message si aucun résultat
+  if(filtered.length === 0 && q){
+    list.innerHTML = '<div style="text-align:center;padding:24px 0;color:#bbb;font-size:13px">Aucun client trouvé pour <strong style="color:#888">«'+q+'»</strong></div>';
+    return;
+  }
+
+  // Fonction pour surligner le terme cherché
+  function highlight(str){
+    if(!q) return str;
+    var re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')', 'gi');
+    return str.replace(re, '<mark style="background:#fff3cd;color:#1a1a1a;border-radius:2px;padding:0 1px">$1</mark>');
+  }
+
+  var selectedEl = null;
+
+  filtered.forEach(function(c){
+    var p = plaques[c.facture] || {petite:[],moyenne:[],grande:[]};
+    var done = TAILLE_KEYS.reduce(function(s,t){ return s+p[t].length; },0);
+    var tot  = TAILLE_KEYS.reduce(function(s,t){ return s+c[t]; },0);
+    var isComplete = done===tot && tot>0;
+    var isSel = selectedFacture===c.facture;
+    var pct = tot===0 ? 0 : Math.min(100,(done/tot)*100);
+    var div = document.createElement('div');
+    div.className = 'cmd-row'+(isSel?' sel':'')+(isComplete?' ok':'');
+    var num = commandes.indexOf(c) + 1;
+    div.innerHTML =
+      '<div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px">'+
+        '<span style="background:#1a1a1a;color:#c8a96e;font-size:10px;font-weight:700;border-radius:3px;padding:1px 6px;flex-shrink:0">'+num+'</span>'+
+        highlight(c.prenom+' '+c.nom)+(isComplete?' <span style="color:#4caf50">✓</span>':'')+
+      '</div>'+
+      '<div style="font-size:10px;color:#aaa;margin-top:1px">'+highlight(c.facture)+'</div>'+
+      '<div style="font-size:10px;color:#bbb;margin-top:2px">P:'+c.petite+' · M:'+c.moyenne+' · G:'+c.grande+'</div>'+
+      '<div class="prog" style="margin-top:7px"><div class="prog-fill'+(isComplete?' done':'')+'" style="width:'+pct+'%"></div></div>'+
+      '<div style="font-size:9px;color:#bbb;margin-top:3px">'+done+'/'+tot+' plaques scannées</div>';
+    (function(facture){ div.addEventListener('click', function(){ selectCmd(facture); }); })(c.facture);
+    list.appendChild(div);
+    if(isSel) selectedEl = div;
+  });
+
+  // Scroll vers la commande sélectionnée
+  if(selectedEl){
+    setTimeout(function(){ selectedEl.scrollIntoView({block:'nearest'}); }, 0);
+  }
+}
+
+function navigateCmd(dir){
+  var idx = commandes.findIndex(function(c){ return c.facture===selectedFacture; });
+  var newIdx = idx + dir;
+  if(newIdx < 0 || newIdx >= commandes.length) return;
+  selectCmd(commandes[newIdx].facture);
+  // Faire défiler la liste pour montrer la commande sélectionnée
+  setTimeout(function(){
+    var list = document.getElementById('cmd-list');
+    var rows = list.querySelectorAll('.cmd-row');
+    // newIdx correspond à l'index dans commandes[], mais la liste peut être filtrée
+    // On cherche l'élément sélectionné (classe sel)
+    var selRow = list.querySelector('.cmd-row.sel');
+    if(selRow) selRow.scrollIntoView({block:'nearest', behavior:'smooth'});
+  }, 80);
+}
+
+function clearSearch(){
+  var el = document.getElementById('search-input');
+  if(el){ el.value=''; el.focus(); }
+  renderCmdList();
+}
+
+// ═══════════════════════════════════════════════════════
+// RESET TOUTES LES SAISIES
+// ═══════════════════════════════════════════════════════
+function resetAllEntries(){
+  // Compter le total de plaques saisies
+  var total = 0;
+  commandes.forEach(function(c){
+    var p = plaques[c.facture]||{petite:[],moyenne:[],grande:[]};
+    TAILLE_KEYS.forEach(function(t){ total += p[t].length; });
+  });
+
+  if(total === 0){
+    showToast('Aucune saisie à effacer.', false);
+    return;
+  }
+
+  // Confirmation visuelle via modal inline
+  showConfirmModal(
+    '🗑 Effacer toutes les saisies ?',
+    total + ' plaque'+(total>1?'s':'')+' scannée'+(total>1?'s':'')+' sur '+commandes.length+' commande'+(commandes.length>1?'s':'')+' seront supprimées.',
+    function(){
+      // Réinitialiser toutes les plaques
+      plaques = {};
+      selectedFacture = null;
+      saveSession();
+      renderCmdList();
+      document.getElementById('right-panel').innerHTML =
+        '<div class="card" style="text-align:center;padding:70px 32px;color:#ccc">'+
+          '<div style="font-size:44px;margin-bottom:14px">←</div>'+
+          '<div style="font-size:15px;font-weight:600;color:#aaa">Sélectionne une commande</div>'+
+          '<div style="font-size:13px;margin-top:6px;color:#bbb">pour commencer le scan des plaques</div>'+
+        '</div>';
+      showToast('✓ Toutes les saisies ont été effacées.', true);
+    }
+  );
+}
+
+function showToast(msg, ok){
+  var t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);'+
+    'background:'+(ok?'#2d6a2d':'#ad1457')+';color:#fff;padding:12px 24px;border-radius:6px;'+
+    'font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.3);'+
+    'animation:fi .2s;white-space:nowrap';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(function(){ t.remove(); },400); },2200);
+}
+
+function showConfirmModal(title, subtitle, onConfirm){
+  // Supprimer modal existant si présent
+  var existing = document.getElementById('confirm-modal');
+  if(existing) existing.remove();
+
+  var overlay = document.createElement('div');
+  overlay.id = 'confirm-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;animation:fi .15s';
+  overlay.innerHTML =
+    '<div style="background:#fff;border-radius:10px;padding:32px 28px;max-width:400px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.25)">'+
+      '<div style="font-size:18px;font-weight:700;margin-bottom:8px">'+title+'</div>'+
+      '<div style="font-size:13px;color:#666;margin-bottom:24px">'+subtitle+'</div>'+
+      '<div style="display:flex;gap:10px;justify-content:flex-end">'+
+        '<button class="btn btn-ghost" style="font-size:13px" id="modal-cancel">Annuler</button>'+
+        '<button class="btn" style="font-size:13px;background:#e53935;color:#fff" id="modal-confirm">Effacer</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(overlay);
+
+  document.getElementById('modal-cancel').addEventListener('click', function(){ overlay.remove(); });
+  document.getElementById('modal-confirm').addEventListener('click', function(){ overlay.remove(); onConfirm(); });
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) overlay.remove(); });
+}
+
+function selectCmd(facture){
+  selectedFacture = facture;
+  if(!plaques[facture]) plaques[facture]={petite:[],moyenne:[],grande:[]};
+  // auto-set scanTaille
+  var cmd = commandes.find(function(c){ return c.facture===facture; });
+  var p = plaques[facture];
+  scanTaille = 'petite';
+  for(var i=0;i<TAILLE_KEYS.length;i++){
+    var t=TAILLE_KEYS[i];
+    if(p[t].length < cmd[t]){ scanTaille=t; break; }
+  }
+  renderCmdList();
+  renderRight('scan');
+}
+
+// ═══════════════════════════════════════════════════════
+// RIGHT PANEL
+// ═══════════════════════════════════════════════════════
+function renderRight(view){
+  currentView = view;
+  var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
+  if(!cmd) return;
+  var p = plaques[cmd.facture] || {petite:[],moyenne:[],grande:[]};
+  var totalScanned = TAILLE_KEYS.reduce(function(s,t){ return s+p[t].length; },0);
+  var totalAttendu = TAILLE_KEYS.reduce(function(s,t){ return s+cmd[t]; },0);
+  var cmdIndex = commandes.indexOf(cmd);  // 0-based
+  var hasPrev = cmdIndex > 0;
+  var hasNext = cmdIndex < commandes.length - 1;
+
+  var tabs =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">'+
+      '<div style="display:flex;gap:4px;background:#ece9e4;border-radius:6px;padding:4px">'+
+        '<button class="tab'+(view==='scan'?' active':'')+'" onclick="renderRight(\'scan\')">⬛ Scanner</button>'+
+        '<button class="tab'+(view==='invoice'?' active':'')+'" onclick="renderRight(\'invoice\')">📄 Facture</button>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:6px">'+
+        '<button style="cursor:'+(hasPrev?'pointer':'not-allowed')+';opacity:'+(hasPrev?'1':'0.3')+';padding:6px 16px;font-size:15px;background:#fff;border:1px solid #ddd;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasPrev?'true':'false')+') navigateCmd(-1)">◀</button>'+
+        '<span style="font-size:12px;color:#888;font-weight:600;min-width:54px;text-align:center">'+(cmdIndex+1)+' / '+commandes.length+'</span>'+
+        '<button style="cursor:'+(hasNext?'pointer':'not-allowed')+';opacity:'+(hasNext?'1':'0.3')+';padding:6px 16px;font-size:15px;background:#fff;border:1px solid #ddd;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasNext?'true':'false')+') navigateCmd(1)">▶</button>'+
+      '</div>'+
+    '</div>';
+
+  var clientCard =
+    '<div class="card" style="margin-bottom:14px;display:flex;gap:20px;align-items:flex-start">'+
+      '<div style="flex:1">'+
+        '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
+          '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px;flex-shrink:0">'+(cmdIndex+1)+'</span>'+
+          cmd.prenom+' '+cmd.nom+
+        '</div>'+
+        '<div style="font-size:12px;color:#666;margin-top:3px">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'</div>'+
+        '<div style="font-size:12px;color:#999">'+cmd.email+' · '+cmd.tel+'</div>'+
+      '</div>'+
+      '<div style="text-align:right;flex-shrink:0">'+
+        '<div style="font-size:10px;color:#bbb;letter-spacing:1px">N° Facture</div>'+
+        '<div style="font-weight:700;font-size:15px">'+cmd.facture+'</div>'+
+        '<div style="font-size:10px;color:#bbb;margin-top:3px">'+totalScanned+'/'+totalAttendu+' plaques</div>'+
+      '</div>'+
+    '</div>';
+
+  var content = '';
+
+  if(view==='scan'){
+    // Find next needed taille
+    var nextT = null;
+    for(var i=0;i<TAILLE_KEYS.length;i++){
+      var t=TAILLE_KEYS[i];
+      if(p[t].length < cmd[t]){ nextT=t; break; }
+    }
+    if(nextT) scanTaille = nextT;
+
+    // Progress bars
+    var progBars = '';
+    TAILLE_KEYS.forEach(function(t){
+      var done=p[t].length, tot=cmd[t];
+      var pct=tot===0?100:Math.min(100,(done/tot)*100);
+      var isDone=done===tot&&tot>0;
+      var isActive=scanTaille===t&&tot>0;
+      progBars +=
+        '<div style="cursor:'+(tot>0?'pointer':'default')+';opacity:'+(tot===0?0.35:1)+'"'+
+          (tot>0?' onclick="setScanTaille(\''+t+'\')"':'')+'>'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'+
+            '<span class="badge badge-'+t+'">'+t+'</span>'+
+            '<span style="font-size:12px;font-weight:700;color:'+(isDone?'#4caf50':'#1a1a1a')+'">'+done+'/'+tot+'</span>'+
+          '</div>'+
+          '<div class="prog"><div class="prog-fill'+(isDone?' done':'')+'" style="width:'+pct+'%"></div></div>'+
+          (isActive?'<div style="font-size:9px;color:#c8a96e;margin-top:3px;font-weight:700">▲ EN COURS</div>':'')+
+        '</div>';
+    });
+
+    var progCard = '<div class="card" style="margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">'+progBars+'</div></div>';
+
+    // Taille buttons
+    var tailleButtons = '';
+    TAILLE_KEYS.forEach(function(t){
+      if(cmd[t]>0) tailleButtons += '<button class="badge badge-'+t+'" style="cursor:pointer;border:'+(scanTaille===t?'2px solid #1a1a1a':'2px solid transparent')+'" onclick="setScanTaille(\''+t+'\')">'+t[0].toUpperCase()+'</button>';
+    });
+
+    var scanCard = '';
+    if(nextT){
+      scanCard =
+        '<div class="card" style="margin-bottom:14px">'+
+          '<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">'+
+            '<span style="font-size:13px;color:#666">Taille active :</span>'+
+            '<span class="badge badge-'+scanTaille+'">'+TAILLE_LABELS[scanTaille]+'</span>'+
+            '<div style="margin-left:auto;display:flex;gap:4px">'+tailleButtons+'</div>'+
+          '</div>'+
+          '<div style="position:relative">'+
+            '<input id="scan-input" class="scan-input" type="text" inputmode="decimal" placeholder="ex : 623"'+
+              ' style="padding-right:56px" onkeydown="handleScan(event)"/>'+
+            '<span style="position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:#c8a96e;pointer-events:none">g</span>'+
+          '</div>'+
+          '<div id="feedback-box" style="min-height:44px;margin-top:10px"></div>'+
+          '<div style="font-size:12px;color:#bbb;text-align:center;margin-top:4px">Saisir en <strong>grammes</strong> · <strong>Entrée</strong> pour valider</div>'+
+        '</div>';
+    } else {
+      scanCard =
+        '<div class="card" style="margin-bottom:14px;text-align:center;padding:28px;background:#f0faf0;border:2px solid #a5d6a7">'+
+          '<div style="font-size:32px">✅</div>'+
+          '<div style="font-weight:700;font-size:15px;color:#2d6a2d;margin-top:8px">Toutes les plaques sont scannées !</div>'+
+          '<button class="btn btn-gold" style="margin-top:14px" onclick="renderRight(\'invoice\')">Générer la facture →</button>'+
+        '</div>';
+    }
+
+    // Scanned plaques
+    var plaquesHtml = '';
+    if(TAILLE_KEYS.some(function(t){ return p[t].length>0; })){
+      plaquesHtml = '<div class="card"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:12px">Plaques scannées</div>';
+      TAILLE_KEYS.forEach(function(t){
+        if(p[t].length>0){
+          plaquesHtml += '<div style="margin-bottom:10px"><span class="badge badge-'+t+'" style="margin-bottom:6px;display:inline-block">'+TAILLE_LABELS[t]+'</span><div>';
+          p[t].forEach(function(poids,i){
+            plaquesHtml += '<span class="tag">'+fmtG(poids)+'<span style="color:#bbb;font-size:10px">= '+(poids*prixKg).toFixed(2)+' CHF</span>'+
+              '<button onclick="removePlaque(\''+t+'\','+i+')">×</button></span>';
+          });
+          plaquesHtml += '</div></div>';
+        }
+      });
+      plaquesHtml += '</div>';
+    }
+
+    content = progCard + scanCard + plaquesHtml;
+
+  } else {
+    // FACTURE VIEW
+    var flat = [];
+    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
+    var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+    var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
+    var avgPoids = flat.length ? totalPoids/flat.length : 0;
+
+    if(flat.length===0){
+      content =
+        '<div class="card">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">'+
+            '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
+              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+cmdIndex+'</span>'+
+              'Aperçu facture</div>'+
+            '<button class="btn btn-gold" disabled>🖨 Imprimer / PDF</button>'+
+          '</div>'+
+          '<div style="text-align:center;color:#bbb;padding:40px 0">'+
+            '<div style="font-size:32px;margin-bottom:10px">📦</div>'+
+            'Aucune plaque scannée.<br>'+
+            '<button class="btn btn-ghost" style="margin-top:12px" onclick="renderRight(\'scan\')">← Aller scanner</button>'+
+          '</div>'+
+        '</div>';
+    } else {
+      var rows = '';
+      flat.forEach(function(x,i){
+        rows +=
+          '<tr>'+
+            '<td style="color:#bbb;font-size:11px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
+            '<td><span class="badge badge-'+x.taille+'">'+TAILLE_LABELS[x.taille]+'</span></td>'+
+            '<td>'+fmtKg(x.poids)+'</td>'+
+            '<td style="color:#999">'+prixKg.toFixed(2).replace('.',',')+' CHF</td>'+
+            '<td class="r">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+          '</tr>';
+      });
+      content =
+        '<div class="card">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">'+
+            '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
+              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+cmdIndex+'</span>'+
+              'Aperçu facture</div>'+
+            '<button class="btn btn-gold" onclick="printInvoice()">🖨 Imprimer / PDF</button>'+
+          '</div>'+
+          '<table>'+
+            '<thead><tr><th>#</th><th>Taille</th><th>Poids</th><th>Prix/kg</th><th class="r">Montant</th></tr></thead>'+
+            '<tbody>'+rows+'</tbody>'+
+            '<tfoot><tr><td colspan="4">Total à payer</td><td class="r">'+fmt(total)+'</td></tr></tfoot>'+
+          '</table>'+
+          '<div class="stat-row">'+
+            '<div class="stat"><div class="stat-label">Plaques</div><div class="stat-val">'+flat.length+'</div></div>'+
+            '<div class="stat"><div class="stat-label">Poids total</div><div class="stat-val">'+fmtKg(totalPoids)+'</div></div>'+
+            '<div class="stat"><div class="stat-label">Poids moyen</div><div class="stat-val">'+fmtKg(avgPoids)+'</div></div>'+
+          '</div>'+
+        '</div>';
+    }
+  }
+
+  document.getElementById('right-panel').innerHTML = tabs + clientCard + content;
+  if(view==='scan'){
+    var inp = document.getElementById('scan-input');
+    if(inp) setTimeout(function(){ inp.focus(); },50);
+  }
+}
+
+function setScanTaille(t){ scanTaille=t; renderRight('scan'); }
+
+// ═══════════════════════════════════════════════════════
+// SCAN
+// ═══════════════════════════════════════════════════════
+function handleScan(e){
+  if(e.key!=='Enter') return;
+  var inp = document.getElementById('scan-input');
+  var raw = inp.value.trim().replace(',','.');
+  var g = parseFloat(raw);
+  inp.value = '';
+  if(isNaN(g)||g<=0){ showFeedback(false,'Poids invalide'); return; }
+  var poids = g/1000;
+  plaques[selectedFacture][scanTaille].push(poids);
+  showFeedback(true,'+'+Math.round(g)+' g  ·  '+TAILLE_LABELS[scanTaille]);
+  saveSession();
+  renderCmdList();
+  setTimeout(function(){ renderRight('scan'); },50);
+}
+
+function showFeedback(ok,msg){
+  var box = document.getElementById('feedback-box');
+  if(!box) return;
+  box.innerHTML = '<div class="feedback '+(ok?'fb-ok':'fb-err')+'">'+(ok?'✓ ':'✗ ')+msg+'</div>';
+  setTimeout(function(){ if(box) box.innerHTML=''; },1800);
+}
+
+function removePlaque(taille,idx){
+  plaques[selectedFacture][taille].splice(idx,1);
+  saveSession();
+  renderCmdList();
+  renderRight(currentView);
+}
+
+// ═══════════════════════════════════════════════════════
+// PRINT / PDF
+// ═══════════════════════════════════════════════════════
+function printInvoice(){
+  var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
+  if(!cmd) return;
+  var cmdNum = commandes.indexOf(cmd) + 1;
+  var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
+  var flat = [];
+  TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
+  var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+  var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
+  var today = new Date().toLocaleDateString('fr-CH');
+
+  var tailleFr = {petite:'Petite (500-700g)', moyenne:'Moyenne (700-1000g)', grande:'Grande (1000-1500g)'};
+
+  var rows = flat.map(function(x,i){
+    return '<tr>'+
+      '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
+      '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
+      '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
+      '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
+      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+    '</tr>';
+  }).join('');
+
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'+
+'<title>Facture '+cmdNum+' - '+cmd.prenom+' '+cmd.nom+'</title>'+
+'<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
+'<style>'+
+'*{margin:0;padding:0;box-sizing:border-box}'+
+'body{font-family:\'Source Sans 3\',Georgia,sans-serif;color:#1a1a1a;background:#fff;padding:40px 48px;max-width:700px;margin:0 auto;font-size:13px}'+
+
+/* HEADER */
+''.concat(
+'.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid #ddd}'+
+'.brand{display:flex;flex-direction:column;gap:6px}'+
+'.brand-name{font-family:\'Playfair Display\',serif;font-size:24px;font-weight:700;color:#1a1a1a;letter-spacing:-0.5px}'+
+'.brand-name em{color:#c8a96e;font-style:normal}'+
+'.brand-school{display:flex;align-items:center;gap:8px}'+
+'.brand-school img{height:28px;border-radius:2px}'+
+'.brand-school span{font-size:11px;color:#666;line-height:1.3}'+
+'.invoice-meta{text-align:right}'+
+'.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
+'.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:#1a1a1a}'+
+'.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
+'.commande-badge{display:inline-block;border:1px solid #c8a96e;color:#c8a96e;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px}'+
+
+/* SECTION CLIENT */
+'.section{margin-bottom:24px}'+
+'.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}'+
+'.client-name{font-size:16px;font-weight:700;margin-bottom:3px}'+
+'.client-detail{color:#555;line-height:1.7;font-size:12px}'+
+
+/* RÉSUMÉ */
+'.summary{display:flex;gap:0;border:1px solid #e8e8e8;border-radius:4px;overflow:hidden;margin-bottom:24px}'+
+'.summary-item{flex:1;padding:12px 16px;border-right:1px solid #e8e8e8;text-align:center}'+
+'.summary-item:last-child{border-right:none}'+
+'.summary-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;margin-bottom:4px}'+
+'.summary-value{font-size:16px;font-weight:700;color:#1a1a1a}'+
+'.summary-value em{color:#c8a96e;font-style:normal}'+
+
+/* TABLEAU */
+'table{width:100%;border-collapse:collapse;margin-bottom:0}'+
+'thead th{padding:8px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;font-weight:600;border-bottom:1px solid #ddd}'+
+'thead th:last-child{text-align:right}'+
+'tbody tr{border-bottom:1px solid #f0f0f0}'+
+'tbody tr:last-child{border-bottom:none}'+
+'.total-row td{padding:14px 8px;font-weight:700;font-size:14px;border-top:1px solid #ddd}'+
+'.total-amount{text-align:right;font-size:20px;color:#c8a96e;font-family:\'Playfair Display\',serif}'+
+
+/* FOOTER */
+'.footer{font-size:10px;color:#bbb;text-align:center;padding-top:12px;border-top:1px solid #eee;line-height:1.8}'+
+
+'@media print{body{padding:24px 32px}}'
+)
++'</style></head><bo'+'dy>'+
+
+/* HEADER */
+'<div class="header">'+
+  '<div class="brand">'+
+    '<div class="brand-name">Saumon<em>Festif</em></div>'+
+    '<div class="brand-school" style="margin-top:4px">'+
+      '<span style="font-size:11px;color:#888">Ecole Rudolf Steiner &mdash; Lausanne</span>'+
+    '</div>'+
+  '</div>'+
+  '<div class="invoice-meta">'+
+    '<div class="invoice-num-label">Facture</div>'+
+    '<div class="invoice-num">'+cmd.facture+'</div>'+
+    '<div class="invoice-date">'+cmd.date+'</div>'+
+    '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
+  '</div>'+
+'</div>'+
+
+/* CLIENT */
+'<div class="section">'+
+  '<div class="section-label">Client</div>'+
+  '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
+  '<div class="client-detail">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'<br>'+cmd.email+'  &nbsp;·&nbsp;  '+cmd.tel+'</div>'+
+'</div>'+
+
+/* RÉSUMÉ */
+'<div class="summary">'+
+  '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
+  '<div class="summary-item"><div class="summary-label">Plaques</div><div class="summary-value">'+flat.length+'</div></div>'+
+  '<div class="summary-item"><div class="summary-label">Poids total</div><div class="summary-value">'+totalPoids.toFixed(3).replace('.',',')+' kg</div></div>'+
+'</div>'+
+
+/* TABLEAU */
+'<table>'+
+  '<thead><tr>'+
+    '<th style="width:32px">#</th>'+
+    '<th>Taille</th>'+
+    '<th>Poids</th>'+
+    '<th>Prix/kg</th>'+
+    '<th style="text-align:right">Montant</th>'+
+  '</tr></thead>'+
+  '<tbody>'+rows+'</tbody>'+
+  '<tfoot><tr class="total-row">'+
+    '<td colspan="4">Total à payer</td>'+
+    '<td class="total-amount">'+total.toFixed(2).replace('.',',')+' CHF</td>'+
+  '</tr></tfoot>'+
+'</table>'+
+
+/* FOOTER ÉCOLE */
+'<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+today+'</div>'+
+'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
+'<\/bo'+'dy><\/html>';
+
+
+  var w = window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════
+// XLSX PARSER — 100% natif, zéro dépendance
+// Gère les fichiers .xlsx (ZIP + XML)
+// ═══════════════════════════════════════════════════════
+function parseXLSX(arrayBuffer){
+  var entries = unzip(new Uint8Array(arrayBuffer));
+
+  // Shared strings
+  var sharedStrings = [];
+  var ssData = entries['xl/sharedStrings.xml'];
+  if(ssData){
+    var ssXml = utf8Decode(ssData);
+    var siMatches = ssXml.match(/<si>[\s\S]*?<\/si>/g) || [];
+    sharedStrings = siMatches.map(function(si){
+      var parts = si.match(/<t[^>]*>([^<]*)<\/t>/g) || [];
+      return parts.map(function(t){ return t.replace(/<t[^>]*>/,'').replace(/<\/t>/,''); }).join('');
+    });
+  }
+
+  // Sheet
+  var sheetData = entries['xl/worksheets/sheet1.xml'];
+  if(!sheetData) throw new Error('Impossible de lire la feuille (sheet1.xml introuvable).');
+  var sheetXml = utf8Decode(sheetData);
+
+  // Parse chaque ligne
+  var rowMatches = sheetXml.match(/<row[^>]*>[\s\S]*?<\/row>/g) || [];
+  var rows = rowMatches.map(function(rowXml){
+    var cells = rowXml.match(/<c [^>]*\/?>[\s\S]*?<\/c>|<c [^>]*\/>/g) || [];
+    var result = {};
+    cells.forEach(function(cellXml){
+      var refM = cellXml.match(/r="([A-Z]+\d+)"/);
+      if(!refM) return;
+      var col = refM[1].match(/^([A-Z]+)/)[1];
+      var tM  = cellXml.match(/\bt="([^"]*)"/);
+      var vM  = cellXml.match(/<v>([^<]*)<\/v>/);
+      var val = '';
+      if(vM){
+        val = vM[1];
+        if(tM && tM[1]==='s'){
+          val = sharedStrings[parseInt(val,10)] || '';
+        } else if(tM && (tM[1]==='str'||tM[1]==='inlineStr')){
+          var inlineM = cellXml.match(/<t[^>]*>([^<]*)<\/t>/);
+          if(inlineM) val = inlineM[1];
+        }
+        val = val.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#039;/g,"'");
+      }
+      result[col] = val;
+    });
+    return result;
+  });
+
+  if(rows.length < 2) throw new Error('Le fichier ne contient pas assez de donnees.');
+
+  // Mapper les colonnes depuis la ligne d\'en-tete
+  var header = rows[0];
+  var colMap = {};
+  Object.keys(header).forEach(function(col){
+    var v = String(header[col]).toLowerCase().trim();
+    if(v==='date')                                           colMap.date    = col;
+    if(v.includes('facture'))                                colMap.facture = col;
+    if(v==='prenom'||v==='prénom'||v==='firstname')          colMap.prenom  = col;
+    if(v==='nom'||v==='name'||v==='lastname')                colMap.nom     = col;
+    if(v.includes('email')||v.includes('mail'))              colMap.email   = col;
+    if(v.includes('telephone')||v.includes('tel')||v.includes('phone')) colMap.tel = col;
+    if(v==='adresse'||v==='address')                         colMap.adresse = col;
+    if(v.includes('code postal')||v.includes('npa'))         colMap.cp      = col;
+    if(v==='ville'||v==='city')                              colMap.ville   = col;
+    if(v.startsWith('petite'))                               colMap.petite  = col;
+    if(v.startsWith('moyenne'))                              colMap.moyenne = col;
+    if(v.startsWith('grande'))                               colMap.grande  = col;
+  });
+
+  if(!colMap.facture) throw new Error('Colonne N Facture introuvable. Verifie le format du fichier.');
+
+  function toInt(v){
+    if(v===undefined||v===null||v==='') return 0;
+    var n = parseFloat(String(v).trim().replace(',','.'));
+    return isNaN(n) ? 0 : Math.round(n);
+  }
+
+  return rows.slice(1).filter(function(r){ return r[colMap.facture]; }).map(function(r){
+    return {
+      date:    String(r[colMap.date]    ||''),
+      facture: String(r[colMap.facture] ||''),
+      prenom:  String(r[colMap.prenom]  ||''),
+      nom:     String(r[colMap.nom]     ||''),
+      email:   String(r[colMap.email]   ||''),
+      tel:     String(r[colMap.tel]     ||''),
+      adresse: String(r[colMap.adresse] ||''),
+      cp:      String(r[colMap.cp]      ||''),
+      ville:   String(r[colMap.ville]   ||''),
+      petite:  toInt(r[colMap.petite]),
+      moyenne: toInt(r[colMap.moyenne]),
+      grande:  toInt(r[colMap.grande]),
+    };
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// UNZIP — lecteur ZIP minimal en JS pur
+// Retourne un objet { 'chemin/fichier.xml': Uint8Array }
+// ═══════════════════════════════════════════════════════
+function unzip(buf){
+  var result = {};
+  // Trouver End of Central Directory
+  var eocd = -1;
+  for(var i=buf.length-22;i>=0;i--){
+    if(buf[i]===0x50&&buf[i+1]===0x4B&&buf[i+2]===0x05&&buf[i+3]===0x06){ eocd=i; break; }
+  }
+  if(eocd<0) throw new Error('Fichier ZIP invalide (signature EOCD introuvable).');
+
+  var cdSize   = u32(buf,eocd+12);
+  var cdOffset = u32(buf,eocd+16);
+  var pos = cdOffset;
+
+  while(pos < cdOffset+cdSize){
+    if(u32(buf,pos)!==0x02014B50) break;
+    var method   = u16(buf,pos+10);
+    var compSz   = u32(buf,pos+20);
+    var uncompSz = u32(buf,pos+24);
+    var fnLen    = u16(buf,pos+28);
+    var extraLen = u16(buf,pos+30);
+    var cmtLen   = u16(buf,pos+32);
+    var localOff = u32(buf,pos+42);
+    var name     = utf8Decode(buf.slice(pos+46,pos+46+fnLen));
+    pos += 46+fnLen+extraLen+cmtLen;
+
+    // Lire le local file header
+    var lfnLen   = u16(buf,localOff+26);
+    var lextraLen= u16(buf,localOff+28);
+    var dataStart= localOff+30+lfnLen+lextraLen;
+    var compData = buf.slice(dataStart,dataStart+compSz);
+
+    var data;
+    if(method===0){
+      data = compData;
+    } else if(method===8){
+      try { data = inflateRaw(compData,uncompSz); }
+      catch(err){ data = new Uint8Array(0); }
+    } else {
+      data = new Uint8Array(0);
+    }
+    result[name] = data;
+  }
+  return result;
+}
+
+function u16(b,p){ return b[p]|(b[p+1]<<8); }
+function u32(b,p){ return ((b[p]|(b[p+1]<<8)|(b[p+2]<<16)|(b[p+3]<<24))>>>0); }
+
+function utf8Decode(bytes){
+  try{ return new TextDecoder('utf-8').decode(bytes); }
+  catch(e){ return String.fromCharCode.apply(null,bytes); }
+}
+
+// ═══════════════════════════════════════════════════════
+// INFLATE RAW — décompression Deflate (RFC 1951)
+// ═══════════════════════════════════════════════════════
+function inflateRaw(src, expectedSize){
+  var out = expectedSize ? new Uint8Array(expectedSize*2) : new Uint8Array(1024*1024);
+  var outPos = 0;
+  var srcBit = 0; // position en bits
+
+  function ensureOut(){
+    if(outPos+258 > out.length){
+      var tmp = new Uint8Array(out.length*2);
+      tmp.set(out); out=tmp;
+    }
+  }
+
+  function rb(n){
+    var v=0;
+    for(var i=0;i<n;i++){
+      v|=((src[srcBit>>3]>>(srcBit&7))&1)<<i;
+      srcBit++;
+    }
+    return v;
+  }
+
+  var LEN_EXTRA  = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var LEN_BASE   = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var DIST_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var DIST_BASE  = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+
+  function makeTree(lens){
+    var maxL=0;
+    for(var i=0;i<lens.length;i++) if(lens[i]>maxL) maxL=lens[i];
+    if(maxL===0) return null;
+    var blCnt=new Int32Array(maxL+1);
+    for(var i=0;i<lens.length;i++) if(lens[i]) blCnt[lens[i]]++;
+    var nc=new Int32Array(maxL+2), c=0;
+    for(var b=1;b<=maxL;b++){ c=(c+blCnt[b-1])<<1; nc[b]=c; }
+    var tree={};
+    for(var i=0;i<lens.length;i++){
+      var l=lens[i];
+      if(!l) continue;
+      var cv=nc[l]; nc[l]++;
+      var key='';
+      for(var b=l-1;b>=0;b--) key+=((cv>>b)&1);
+      tree[key]=i;
+    }
+    return tree;
+  }
+
+  function readCode(tree){
+    var k='';
+    for(var i=0;i<20;i++){
+      k+=rb(1);
+      if(k in tree) return tree[k];
+    }
+    throw new Error('inflate: bad symbol');
+  }
+
+  var FIXED_LL=[];
+  for(var i=0;i<144;i++) FIXED_LL.push(8);
+  for(var i=144;i<256;i++) FIXED_LL.push(9);
+  for(var i=256;i<280;i++) FIXED_LL.push(7);
+  for(var i=280;i<288;i++) FIXED_LL.push(8);
+  var FIXED_D=[];
+  for(var i=0;i<32;i++) FIXED_D.push(5);
+
+  var bfinal=0;
+  while(!bfinal){
+    bfinal=rb(1);
+    var btype=rb(2);
+    if(btype===0){
+      srcBit=(srcBit+7)&~7;
+      var len=rb(16); rb(16);
+      for(var i=0;i<len;i++){ ensureOut(); out[outPos++]=src[srcBit>>3]; srcBit+=8; }
+    } else if(btype===1||btype===2){
+      var llTree,dTree;
+      if(btype===1){
+        llTree=makeTree(FIXED_LL); dTree=makeTree(FIXED_D);
+      } else {
+        var hlit=rb(5)+257, hdist=rb(5)+1, hclen=rb(4)+4;
+        var CLO=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+        var clLens=new Array(19).fill(0);
+        for(var i=0;i<hclen;i++) clLens[CLO[i]]=rb(3);
+        var clTree=makeTree(clLens);
+        var allLens=[];
+        while(allLens.length<hlit+hdist){
+          var s=readCode(clTree);
+          if(s<16){ allLens.push(s); }
+          else if(s===16){ var rp=rb(2)+3; for(var i=0;i<rp;i++) allLens.push(allLens[allLens.length-1]); }
+          else if(s===17){ var rp=rb(3)+3; for(var i=0;i<rp;i++) allLens.push(0); }
+          else { var rp=rb(7)+11; for(var i=0;i<rp;i++) allLens.push(0); }
+        }
+        llTree=makeTree(allLens.slice(0,hlit));
+        dTree=makeTree(allLens.slice(hlit));
+      }
+      while(true){
+        var sym=readCode(llTree);
+        if(sym===256) break;
+        ensureOut();
+        if(sym<256){ out[outPos++]=sym; }
+        else {
+          var li=sym-257;
+          var len=LEN_BASE[li]+rb(LEN_EXTRA[li]);
+          var di=readCode(dTree);
+          var dist=DIST_BASE[di]+rb(DIST_EXTRA[di]);
+          var back=outPos-dist;
+          for(var i=0;i<len;i++){ ensureOut(); out[outPos++]=out[back++]; }
+        }
+      }
+    }
+  }
+  return out.slice(0,outPos);
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT TOUTES LES FACTURES — PDF multi-pages natif
+// Génère un PDF pur (sans librairie) avec une page par commande
+// ═══════════════════════════════════════════════════════
+function exportAllPDF(){
+  var btn = document.getElementById('btn-export-all');
+  var orig = btn.textContent;
+
+  var facturesAvecPlaques = commandes.filter(function(c){
+    var p = plaques[c.facture]||{petite:[],moyenne:[],grande:[]};
+    return TAILLE_KEYS.some(function(t){ return p[t].length>0; });
+  });
+
+  if(facturesAvecPlaques.length===0){
+    alert('Aucune plaque scannée. Scannez d\'abord les plaques de chaque commande.');
+    return;
+  }
+
+  btn.textContent = '⏳ Génération…';
+  btn.disabled = true;
+
+  var tailleFr = {petite:'Petite (500-700g)', moyenne:'Moyenne (700-1000g)', grande:'Grande (1000-1500g)'};
+  var todayStr = new Date().toLocaleDateString('fr-CH');
+
+  function makeInvoicePage(cmd){
+    var cmdNum = commandes.indexOf(cmd) + 1;
+    var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
+    var flat = [];
+    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
+    var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+    var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
+
+    var rows = flat.map(function(x,i){
+      return '<tr>'+
+        '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
+        '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
+        '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
+        '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
+        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+      '</tr>';
+    }).join('');
+
+    return '<div class="page">'+
+      '<div class="header">'+
+        '<div class="brand">'+
+          '<div class="brand-name">Saumon<em>Festif</em></div>'+
+          '<div class="brand-school"><span>Ecole Rudolf Steiner &mdash; Lausanne</span></div>'+
+        '</div>'+
+        '<div class="invoice-meta">'+
+          '<div class="invoice-num-label">Facture</div>'+
+          '<div class="invoice-num">'+cmd.facture+'</div>'+
+          '<div class="invoice-date">'+cmd.date+'</div>'+
+          '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="section">'+
+        '<div class="section-label">Client</div>'+
+        '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
+        '<div class="client-detail">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'<br>'+cmd.email+'&nbsp;&nbsp;·&nbsp;&nbsp;'+cmd.tel+'</div>'+
+      '</div>'+
+      '<div class="summary">'+
+        '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
+        '<div class="summary-item"><div class="summary-label">Plaques</div><div class="summary-value">'+flat.length+'</div></div>'+
+        '<div class="summary-item"><div class="summary-label">Poids total</div><div class="summary-value">'+totalPoids.toFixed(3).replace('.',',')+' kg</div></div>'+
+      '</div>'+
+      '<table>'+
+        '<thead><tr>'+
+          '<th style="width:32px">#</th>'+
+          '<th>Taille</th><th>Poids</th><th>Prix/kg</th>'+
+          '<th style="text-align:right">Montant</th>'+
+        '</tr></thead>'+
+        '<tbody>'+rows+'</tbody>'+
+        '<tfoot><tr class="total-row">'+
+          '<td colspan="4">Total à payer</td>'+
+          '<td class="total-amount">'+total.toFixed(2).replace('.',',')+' CHF</td>'+
+        '</tr></tfoot>'+
+      '</table>'+
+      '<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+todayStr+'</div>'+
+    '</div>';
+  }
+
+  var pages = facturesAvecPlaques.map(makeInvoicePage).join('');
+
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'+
+'<title>Toutes les factures — SaumonFestif</title>'+
+'<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
+'<style>'+
+'*{margin:0;padding:0;box-sizing:border-box}'+
+'body{font-family:\'Source Sans 3\',Georgia,sans-serif;color:#1a1a1a;background:#fff;font-size:13px}'+
+'.page{padding:40px 48px;max-width:700px;margin:0 auto;page-break-after:always}'+
+'.page:last-child{page-break-after:avoid}'+
+'.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid #ddd}'+
+'.brand-name{font-family:\'Playfair Display\',serif;font-size:24px;font-weight:700;letter-spacing:-0.5px}'+
+'.brand-name em{color:#c8a96e;font-style:normal}'+
+'.brand-school{margin-top:4px;font-size:11px;color:#888}'+
+'.invoice-meta{text-align:right}'+
+'.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
+'.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700}'+
+'.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
+'.commande-badge{display:inline-block;border:1px solid #c8a96e;color:#c8a96e;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px}'+
+'.section{margin-bottom:24px}'+
+'.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}'+
+'.client-name{font-size:16px;font-weight:700;margin-bottom:3px}'+
+'.client-detail{color:#555;line-height:1.7;font-size:12px}'+
+'.summary{display:flex;border:1px solid #e8e8e8;border-radius:4px;overflow:hidden;margin-bottom:24px}'+
+'.summary-item{flex:1;padding:12px 16px;border-right:1px solid #e8e8e8;text-align:center}'+
+'.summary-item:last-child{border-right:none}'+
+'.summary-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;margin-bottom:4px}'+
+'.summary-value{font-size:16px;font-weight:700}'+
+'.summary-value em{color:#c8a96e;font-style:normal}'+
+'table{width:100%;border-collapse:collapse;margin-bottom:0}'+
+'thead th{padding:8px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;font-weight:600;border-bottom:1px solid #ddd}'+
+'thead th:last-child{text-align:right}'+
+'tbody tr{border-bottom:1px solid #f0f0f0}'+
+'tbody tr:last-child{border-bottom:none}'+
+'.total-row td{padding:14px 8px;font-weight:700;font-size:14px;border-top:1px solid #ddd}'+
+'.total-amount{text-align:right;font-size:20px;color:#c8a96e;font-family:\'Playfair Display\',serif}'+
+'.footer{font-size:10px;color:#bbb;text-align:center;padding-top:12px;margin-top:28px;border-top:1px solid #eee;line-height:1.8}'+
+'@media print{.page{padding:24px 32px}}'+
+'<\/style><\/head><bo'+'dy>'+
+pages+
+'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
+'<\/bo'+'dy><\/html>';
+
+  btn.textContent = orig;
+  btn.disabled = false;
+
+  var w = window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+}
+
+
+
+function showDebug(){
+  var msg = 'commandes.length = ' + commandes.length + '\n\n';
+  msg += 'selectedFacture = ' + selectedFacture + '\n\n';
+  msg += 'localStorage key = ' + LS_KEY + '\n';
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){
+    try {
+      var s = JSON.parse(raw);
+      msg += 'localStorage.commandes.length = ' + (s.commandes ? s.commandes.length : 'null') + '\n';
+    } catch(e){ msg += 'localStorage parse error\n'; }
+  } else {
+    msg += 'localStorage: vide\n';
+  }
+  msg += '\nPremières commandes:\n';
+  for(var i=0;i<Math.min(commandes.length,5);i++){
+    msg += (i+1)+'. '+commandes[i].prenom+' '+commandes[i].nom+' (P:'+commandes[i].petite+' M:'+commandes[i].moyenne+' G:'+commandes[i].grande+')\n';
+  }
+  if(commandes.length > 5){
+    msg += '...\n';
+    msg += commandes.length+'. '+commandes[commandes.length-1].prenom+' '+commandes[commandes.length-1].nom+'\n';
+  }
+  alert(msg);
+}
+
+</script>
+</body>
+</html>
