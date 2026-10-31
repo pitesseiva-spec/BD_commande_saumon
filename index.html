@@ -37,7 +37,7 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
 #cmd-list{flex:1;overflow-y:auto;min-height:0}
 
 #right-col{
-  margin-left:300px;
+  /* le décalage de 300px est déjà appliqué sur #main-wrap par showStep() */
   padding:16px 20px;
   min-height:calc(100vh - 56px);
 }
@@ -66,7 +66,7 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
 .tab{padding:7px 14px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;border:none;font-family:inherit;transition:all .15s;background:transparent;color:#888}
 .tab.active{background:#1a1a1a;color:#fff}
 .feedback{padding:10px 16px;border-radius:6px;font-weight:700;text-align:center;animation:fi .2s;margin-top:8px}
-.fb-ok{background:#e8f4e8;color:#2d6a2d;border:1px solid #a5d6a7}.fb-err{background:#fce4ec;color:#ad1457;border:1px solid #f48fb1}
+.fb-warn{background:#fff3e0;color:#b36a00;border:1px solid #ffcc80}.fb-ok{background:#e8f4e8;color:#2d6a2d;border:1px solid #a5d6a7}.fb-err{background:#fce4ec;color:#ad1457;border:1px solid #f48fb1}
 @keyframes fi{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .tag{display:inline-flex;align-items:center;gap:5px;background:#f8f5f0;border:1px solid #e8e4de;border-radius:4px;padding:3px 8px;font-size:12px;font-weight:600;margin:2px}
 .tag button{background:none;border:none;cursor:pointer;color:#aaa;font-size:13px;padding:0;line-height:1}.tag button:hover{color:#e53935}
@@ -98,7 +98,7 @@ tfoot td.r{font-size:18px;color:#c8a96e}
   </div>
   <div id="hdr-right">
     <span id="hdr-filename" style="font-size:11px;color:#666;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-    <input id="file-input" type="file" accept=".xlsx,.xls" style="display:none"/>
+    <input id="file-input" type="file" accept=".xlsx" style="display:none"/>
     <button class="btn btn-ghost" id="btn-open" style="font-size:11px;padding:5px 12px;color:#bbb;border-color:#3a3a3a" onclick="document.getElementById('file-input').click()">📂 Ouvrir</button>
     <span id="hdr-prix-wrap" style="display:none;align-items:center;gap:8px">
       <span style="color:#444">|</span>
@@ -133,7 +133,6 @@ tfoot td.r{font-size:18px;color:#c8a96e}
 <div id="left-col">
   <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#aaa;margin-bottom:8px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between">
     <span>Commandes (<span id="cmd-count">0</span>)</span>
-    <span id="debug-btn" onclick="showDebug()" style="cursor:pointer;color:#c8a96e;font-size:10px;text-decoration:underline">debug</span>
   </div>
   <div style="position:relative;margin-bottom:8px;flex-shrink:0">
     <input id="search-input" type="text" placeholder="🔍 Rechercher…"
@@ -158,7 +157,7 @@ tfoot td.r{font-size:18px;color:#c8a96e}
     <div class="drop" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div style="font-size:32px;margin-bottom:8px">📂</div>
       <div style="font-weight:600;font-size:14px;color:#555;margin-bottom:4px" id="drop-label">Cliquer ou glisser un fichier ici</div>
-      <div style="font-size:11px;color:#bbb">Formats : .xlsx · .xls</div>
+      <div style="font-size:11px;color:#bbb">Format : .xlsx (Excel)</div>
     </div>
   </div>
 
@@ -205,6 +204,22 @@ var currentView = 'scan';
 
 var TAILLE_KEYS = ['petite','moyenne','grande'];
 var TAILLE_LABELS = {petite:'Petite (500–700g)',moyenne:'Moyenne (700–1000g)',grande:'Grande (1000–1500g)'};
+var TAILLE_RANGES = {petite:[500,700],moyenne:[700,1000],grande:[1000,1500]}; // en grammes
+var POIDS_MAX_G = 3000; // au-delà : presque sûrement une faute de frappe
+var pendingFeedback = null;
+
+function countScanned(){
+  var total = 0;
+  Object.keys(plaques).forEach(function(f){
+    var p = plaques[f]||{};
+    TAILLE_KEYS.forEach(function(t){ total += (p[t]||[]).length; });
+  });
+  return total;
+}
+
+// Montant d'une plaque arrondi au centime : le total = somme des lignes affichées
+function lineAmt(poids){ return Math.round(poids*prixKg*100)/100; }
+function money(n){ return n.toFixed(2).replace('.',','); }
 
 function fmt(n){ return n.toFixed(2).replace('.',',') + ' CHF'; }
 function fmtKg(n){ return n.toFixed(3).replace('.',',') + ' kg'; }
@@ -271,6 +286,21 @@ function restoreSession(){
 }
 
 function dismissRestore(){
+  // Compter les plaques de la session sauvegardée avant de tout effacer
+  var scanned = countScanned();
+  if(scanned > 0){
+    showConfirmModal(
+      '⚠ Abandonner la session précédente ?',
+      'Elle contient '+scanned+' plaque'+(scanned>1?'s':'')+' scannée'+(scanned>1?'s':'')+'. Elles seront définitivement perdues.',
+      doDismissRestore,
+      'Abandonner'
+    );
+    return;
+  }
+  doDismissRestore();
+}
+
+function doDismissRestore(){
   clearSession();
   commandes=[]; prixKg=0; plaques={}; selectedFacture=null;
   document.getElementById('restore-banner').style.display = 'none';
@@ -336,8 +366,9 @@ dz.addEventListener('dragleave', function(){ dz.classList.remove('dov'); });
 dz.addEventListener('drop', function(e){
   e.preventDefault(); dz.classList.remove('dov');
   var f = e.dataTransfer.files[0];
-  if(f && (f.name.endsWith('.xlsx')||f.name.endsWith('.xls'))) handleFile(f);
-  else showFileError('Format non supporté — utilise .xlsx ou .xls');
+  if(f && /\.xlsx$/i.test(f.name)) handleFile(f);
+  else if(f && /\.xls$/i.test(f.name)) showFileError('Ancien format .xls non pris en charge — dans Excel : Fichier › Enregistrer sous › .xlsx');
+  else showFileError('Format non supporté — utilise un fichier .xlsx');
 });
 
 function showFileError(msg){
@@ -351,23 +382,47 @@ function handleFile(file){
   document.getElementById('drop-label').textContent = 'Chargement…';
   var reader = new FileReader();
   reader.onload = function(e){
+    var data;
     try {
-      var data = parseXLSX(e.target.result);
+      if(/\.xls$/i.test(file.name)) throw new Error('Ancien format .xls non pris en charge — dans Excel : Fichier › Enregistrer sous › .xlsx');
+      data = parseXLSX(e.target.result);
       if(data.length === 0) throw new Error('Aucune commande trouvée dans le fichier.');
+    } catch(err){
+      document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
+      showStep('file');
+      showFileError(err.message);
+      return;
+    }
+    document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
+
+    function apply(){
       commandes = data;
       plaques = {};
       selectedFacture = null;
+      // Signaler les numéros de facture en double (ils partageraient leurs plaques)
+      var seen = {}, dups = [];
+      data.forEach(function(c){ if(seen[c.facture] && dups.indexOf(c.facture)<0) dups.push(c.facture); seen[c.facture]=true; });
       document.getElementById('hdr-filename').textContent = '📄 ' + file.name;
       document.getElementById('btn-open').textContent = '🔄 Changer de fichier';
       document.getElementById('prix-loaded-info').innerHTML =
-        '✓ <strong>'+data.length+' commandes</strong> chargées depuis <em>'+file.name+'</em>';
-      document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
+        '✓ <strong>'+data.length+' commandes</strong> chargées depuis <em>'+esc(file.name)+'</em>'+
+        (dups.length ? '<div style="color:#ad1457;margin-top:6px">⚠ N° de facture en double : '+esc(dups.join(', '))+' — corrige le fichier Excel.</div>' : '');
       document.getElementById('restore-banner').style.display = 'none';
+      adjustForBanner(false);
       saveSession();
       showStep('prix');
-    } catch(err){
-      document.getElementById('drop-label').textContent = 'Cliquer ou glisser un fichier ici';
-      showFileError(err.message);
+    }
+
+    var scanned = countScanned();
+    if(scanned > 0){
+      showConfirmModal(
+        '🔄 Charger un nouveau fichier ?',
+        scanned + ' plaque'+(scanned>1?'s':'')+' déjà scannée'+(scanned>1?'s':'')+' dans la session actuelle seront effacées.',
+        apply,
+        'Charger quand même'
+      );
+    } else {
+      apply();
     }
   };
   reader.readAsArrayBuffer(file);
@@ -414,14 +469,15 @@ function renderCmdList(){
 
   // Message si aucun résultat
   if(filtered.length === 0 && q){
-    list.innerHTML = '<div style="text-align:center;padding:24px 0;color:#bbb;font-size:13px">Aucun client trouvé pour <strong style="color:#888">«'+q+'»</strong></div>';
+    list.innerHTML = '<div style="text-align:center;padding:24px 0;color:#bbb;font-size:13px">Aucun client trouvé pour <strong style="color:#888">«'+esc(q)+'»</strong></div>';
     return;
   }
 
   // Fonction pour surligner le terme cherché
   function highlight(str){
+    str = esc(str);
     if(!q) return str;
-    var re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')', 'gi');
+    var re = new RegExp('('+esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')', 'gi');
     return str.replace(re, '<mark style="background:#fff3cd;color:#1a1a1a;border-radius:2px;padding:0 1px">$1</mark>');
   }
 
@@ -484,11 +540,7 @@ function clearSearch(){
 // ═══════════════════════════════════════════════════════
 function resetAllEntries(){
   // Compter le total de plaques saisies
-  var total = 0;
-  commandes.forEach(function(c){
-    var p = plaques[c.facture]||{petite:[],moyenne:[],grande:[]};
-    TAILLE_KEYS.forEach(function(t){ total += p[t].length; });
-  });
+  var total = countScanned();
 
   if(total === 0){
     showToast('Aucune saisie à effacer.', false);
@@ -527,7 +579,7 @@ function showToast(msg, ok){
   setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(function(){ t.remove(); },400); },2200);
 }
 
-function showConfirmModal(title, subtitle, onConfirm){
+function showConfirmModal(title, subtitle, onConfirm, confirmLabel){
   // Supprimer modal existant si présent
   var existing = document.getElementById('confirm-modal');
   if(existing) existing.remove();
@@ -541,7 +593,7 @@ function showConfirmModal(title, subtitle, onConfirm){
       '<div style="font-size:13px;color:#666;margin-bottom:24px">'+subtitle+'</div>'+
       '<div style="display:flex;gap:10px;justify-content:flex-end">'+
         '<button class="btn btn-ghost" style="font-size:13px" id="modal-cancel">Annuler</button>'+
-        '<button class="btn" style="font-size:13px;background:#e53935;color:#fff" id="modal-confirm">Effacer</button>'+
+        '<button class="btn" style="font-size:13px;background:#e53935;color:#fff" id="modal-confirm">'+(confirmLabel||'Effacer')+'</button>'+
       '</div>'+
     '</div>';
   document.body.appendChild(overlay);
@@ -598,14 +650,14 @@ function renderRight(view){
       '<div style="flex:1">'+
         '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
           '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px;flex-shrink:0">'+(cmdIndex+1)+'</span>'+
-          cmd.prenom+' '+cmd.nom+
+          esc(cmd.prenom+' '+cmd.nom)+
         '</div>'+
-        '<div style="font-size:12px;color:#666;margin-top:3px">'+cmd.adresse+', '+cmd.cp+' '+cmd.ville+'</div>'+
-        '<div style="font-size:12px;color:#999">'+cmd.email+' · '+cmd.tel+'</div>'+
+        '<div style="font-size:12px;color:#666;margin-top:3px">'+esc([cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean).join(', '))+'</div>'+
+        '<div style="font-size:12px;color:#999">'+esc([cmd.email, cmd.tel].filter(Boolean).join(' · '))+'</div>'+
       '</div>'+
       '<div style="text-align:right;flex-shrink:0">'+
         '<div style="font-size:10px;color:#bbb;letter-spacing:1px">N° Facture</div>'+
-        '<div style="font-weight:700;font-size:15px">'+cmd.facture+'</div>'+
+        '<div style="font-weight:700;font-size:15px">'+esc(cmd.facture)+'</div>'+
         '<div style="font-size:10px;color:#bbb;margin-top:3px">'+totalScanned+'/'+totalAttendu+' plaques</div>'+
       '</div>'+
     '</div>';
@@ -619,7 +671,8 @@ function renderRight(view){
       var t=TAILLE_KEYS[i];
       if(p[t].length < cmd[t]){ nextT=t; break; }
     }
-    if(nextT) scanTaille = nextT;
+    // Garder la taille choisie à la main tant qu'il en reste à scanner
+    if(nextT && !(cmd[scanTaille] > 0 && p[scanTaille].length < cmd[scanTaille])) scanTaille = nextT;
 
     // Progress bars
     var progBars = '';
@@ -670,6 +723,7 @@ function renderRight(view){
         '<div class="card" style="margin-bottom:14px;text-align:center;padding:28px;background:#f0faf0;border:2px solid #a5d6a7">'+
           '<div style="font-size:32px">✅</div>'+
           '<div style="font-weight:700;font-size:15px;color:#2d6a2d;margin-top:8px">Toutes les plaques sont scannées !</div>'+
+          '<div id="feedback-box" style="margin-top:6px"></div>'+
           '<button class="btn btn-gold" style="margin-top:14px" onclick="renderRight(\'invoice\')">Générer la facture →</button>'+
         '</div>';
     }
@@ -682,7 +736,7 @@ function renderRight(view){
         if(p[t].length>0){
           plaquesHtml += '<div style="margin-bottom:10px"><span class="badge badge-'+t+'" style="margin-bottom:6px;display:inline-block">'+TAILLE_LABELS[t]+'</span><div>';
           p[t].forEach(function(poids,i){
-            plaquesHtml += '<span class="tag">'+fmtG(poids)+'<span style="color:#bbb;font-size:10px">= '+(poids*prixKg).toFixed(2)+' CHF</span>'+
+            plaquesHtml += '<span class="tag">'+fmtG(poids)+'<span style="color:#bbb;font-size:10px">= '+money(lineAmt(poids))+' CHF</span>'+
               '<button onclick="removePlaque(\''+t+'\','+i+')">×</button></span>';
           });
           plaquesHtml += '</div></div>';
@@ -697,7 +751,7 @@ function renderRight(view){
     // FACTURE VIEW
     var flat = [];
     TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-    var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+    var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
     var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
     var avgPoids = flat.length ? totalPoids/flat.length : 0;
 
@@ -706,7 +760,7 @@ function renderRight(view){
         '<div class="card">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">'+
             '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
-              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+cmdIndex+'</span>'+
+              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+(cmdIndex+1)+'</span>'+
               'Aperçu facture</div>'+
             '<button class="btn btn-gold" disabled>🖨 Imprimer / PDF</button>'+
           '</div>'+
@@ -725,14 +779,14 @@ function renderRight(view){
             '<td><span class="badge badge-'+x.taille+'">'+TAILLE_LABELS[x.taille]+'</span></td>'+
             '<td>'+fmtKg(x.poids)+'</td>'+
             '<td style="color:#999">'+prixKg.toFixed(2).replace('.',',')+' CHF</td>'+
-            '<td class="r">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+            '<td class="r">'+money(lineAmt(x.poids))+' CHF</td>'+
           '</tr>';
       });
       content =
         '<div class="card">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">'+
             '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
-              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+cmdIndex+'</span>'+
+              '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px">'+(cmdIndex+1)+'</span>'+
               'Aperçu facture</div>'+
             '<button class="btn btn-gold" onclick="printInvoice()">🖨 Imprimer / PDF</button>'+
           '</div>'+
@@ -754,7 +808,9 @@ function renderRight(view){
   if(view==='scan'){
     var inp = document.getElementById('scan-input');
     if(inp) setTimeout(function(){ inp.focus(); },50);
+    if(pendingFeedback){ showFeedback(pendingFeedback.kind, pendingFeedback.msg); }
   }
+  pendingFeedback = null;
 }
 
 function setScanTaille(t){ scanTaille=t; renderRight('scan'); }
@@ -769,19 +825,31 @@ function handleScan(e){
   var g = parseFloat(raw);
   inp.value = '';
   if(isNaN(g)||g<=0){ showFeedback(false,'Poids invalide'); return; }
+  if(g > POIDS_MAX_G){ showFeedback(false,Math.round(g)+' g refusé — faute de frappe ? (max '+POIDS_MAX_G+' g)'); return; }
+  var taille = scanTaille;
   var poids = g/1000;
-  plaques[selectedFacture][scanTaille].push(poids);
-  showFeedback(true,'+'+Math.round(g)+' g  ·  '+TAILLE_LABELS[scanTaille]);
+  plaques[selectedFacture][taille].push(poids);
+  var rg = TAILLE_RANGES[taille];
+  if(g < rg[0] || g > rg[1]){
+    pendingFeedback = {kind:'warn', msg:Math.round(g)+' g ajouté, mais hors fourchette '+rg[0]+'–'+rg[1]+' g ('+taille+'). Vérifie ou supprime avec ×.'};
+  } else {
+    pendingFeedback = {kind:'ok', msg:'+'+Math.round(g)+' g  ·  '+TAILLE_LABELS[taille]};
+  }
   saveSession();
   renderCmdList();
-  setTimeout(function(){ renderRight('scan'); },50);
+  renderRight('scan');
 }
 
-function showFeedback(ok,msg){
+// kind : true/'ok' (vert), false/'err' (rouge), 'warn' (orange)
+function showFeedback(kind,msg){
+  if(kind===true) kind='ok'; if(kind===false) kind='err';
   var box = document.getElementById('feedback-box');
   if(!box) return;
-  box.innerHTML = '<div class="feedback '+(ok?'fb-ok':'fb-err')+'">'+(ok?'✓ ':'✗ ')+msg+'</div>';
-  setTimeout(function(){ if(box) box.innerHTML=''; },1800);
+  var cls = kind==='ok' ? 'fb-ok' : kind==='warn' ? 'fb-warn' : 'fb-err';
+  var icon = kind==='ok' ? '✓ ' : kind==='warn' ? '⚠ ' : '✗ ';
+  box.innerHTML = '<div class="feedback '+cls+'">'+icon+esc(msg)+'</div>';
+  clearTimeout(showFeedback._t);
+  showFeedback._t = setTimeout(function(){ var b=document.getElementById('feedback-box'); if(b) b.innerHTML=''; }, kind==='warn'?5000:1800);
 }
 
 function removePlaque(taille,idx){
@@ -794,6 +862,23 @@ function removePlaque(taille,idx){
 // ═══════════════════════════════════════════════════════
 // PRINT / PDF
 // ═══════════════════════════════════════════════════════
+// Adresse du client sur la facture (lignes vides ignorées)
+function clientDetailHtml(cmd){
+  var lines = [cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean);
+  return lines.length ? '<div class="client-detail">'+lines.map(esc).join('<br>')+'</div>' : '';
+}
+
+// Ouvre la fenêtre d'impression ; prévient si le navigateur bloque les fenêtres pop-up
+function openPrintWindow(html){
+  var w = window.open('','_blank');
+  if(!w){
+    showToast('Fenêtre bloquée par le navigateur — autorise les pop-ups pour ce site.', false);
+    return;
+  }
+  w.document.write(html);
+  w.document.close();
+}
+
 function printInvoice(){
   var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
   if(!cmd) return;
@@ -801,7 +886,7 @@ function printInvoice(){
   var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
   var flat = [];
   TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-  var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+  var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
   var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
   var today = new Date().toLocaleDateString('fr-CH');
 
@@ -813,12 +898,12 @@ function printInvoice(){
       '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
       '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
       '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(lineAmt(x.poids))+' CHF</td>'+
     '</tr>';
   }).join('');
 
   var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'+
-'<title>Facture '+cmdNum+' - '+cmd.prenom+' '+cmd.nom+'</title>'+
+'<title>Facture '+cmdNum+' - '+esc(cmd.prenom+' '+cmd.nom)+'</title>'+
 '<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
 '<style>'+
 '*{margin:0;padding:0;box-sizing:border-box}'+
@@ -879,8 +964,8 @@ function printInvoice(){
   '</div>'+
   '<div class="invoice-meta">'+
     '<div class="invoice-num-label">Facture</div>'+
-    '<div class="invoice-num">'+cmd.facture+'</div>'+
-    '<div class="invoice-date">'+cmd.date+'</div>'+
+    '<div class="invoice-num">'+esc(cmd.facture)+'</div>'+
+    '<div class="invoice-date">'+esc(cmd.date)+'</div>'+
     '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
   '</div>'+
 '</div>'+
@@ -888,7 +973,7 @@ function printInvoice(){
 /* CLIENT */
 '<div class="section">'+
   '<div class="section-label">Client</div>'+
-  '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
+  '<div class="client-name">'+esc(cmd.prenom+' '+cmd.nom)+'</div>'+clientDetailHtml(cmd)+
 '</div>'+
 
 /* RÉSUMÉ */
@@ -920,9 +1005,7 @@ function printInvoice(){
 '<\/bo'+'dy><\/html>';
 
 
-  var w = window.open('','_blank');
-  w.document.write(html);
-  w.document.close();
+  openPrintWindow(html);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -939,39 +1022,41 @@ function parseXLSX(arrayBuffer){
     var ssXml = utf8Decode(ssData);
     var siMatches = ssXml.match(/<si>[\s\S]*?<\/si>/g) || [];
     sharedStrings = siMatches.map(function(si){
-      var parts = si.match(/<t[^>]*>([^<]*)<\/t>/g) || [];
+      si = si.replace(/<rPh\b[\s\S]*?<\/rPh>/g,''); // ignorer les annotations phonétiques
+      var parts = si.match(/<t\b[^>]*>([^<]*)<\/t>/g) || [];
       return parts.map(function(t){ return t.replace(/<t[^>]*>/,'').replace(/<\/t>/,''); }).join('');
     });
   }
 
-  // Sheet
-  var sheetData = entries['xl/worksheets/sheet1.xml'];
-  if(!sheetData) throw new Error('Impossible de lire la feuille (sheet1.xml introuvable).');
+  // Feuille : la première feuille du classeur (via workbook.xml), pas forcément sheet1.xml
+  var sheetPath = firstSheetPath(entries);
+  var sheetData = entries[sheetPath];
+  if(!sheetData) throw new Error('Impossible de lire la première feuille du classeur.');
   var sheetXml = utf8Decode(sheetData);
 
-  // Parse chaque ligne
-  var rowMatches = sheetXml.match(/<row[^>]*>[\s\S]*?<\/row>/g) || [];
+  // Parse chaque ligne — gère les balises auto-fermantes (<row .../> et <c .../>)
+  // qu'Excel produit pour les lignes/cellules vides mais mises en forme.
+  var rowMatches = sheetXml.match(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g) || [];
   var rows = rowMatches.map(function(rowXml){
-    var cells = rowXml.match(/<c [^>]*\/?>[\s\S]*?<\/c>|<c [^>]*\/>/g) || [];
+    var cells = rowXml.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g) || [];
     var result = {};
     cells.forEach(function(cellXml){
-      var refM = cellXml.match(/r="([A-Z]+\d+)"/);
+      var openTag = cellXml.match(/^<c\b[^>]*>/)[0];
+      var refM = openTag.match(/\br="([A-Z]+)\d+"/);
       if(!refM) return;
-      var col = refM[1].match(/^([A-Z]+)/)[1];
-      var tM  = cellXml.match(/\bt="([^"]*)"/);
+      var col = refM[1];
+      var tM  = openTag.match(/\bt="([^"]*)"/);
+      var type = tM ? tM[1] : 'n';
       var vM  = cellXml.match(/<v>([^<]*)<\/v>/);
       var val = '';
-      if(vM){
+      if(type==='inlineStr'){
+        var tParts = cellXml.match(/<t\b[^>]*>[^<]*<\/t>/g) || [];
+        val = tParts.map(function(t){ return t.replace(/<t\b[^>]*>/,'').replace(/<\/t>/,''); }).join('');
+      } else if(vM){
         val = vM[1];
-        if(tM && tM[1]==='s'){
-          val = sharedStrings[parseInt(val,10)] || '';
-        } else if(tM && (tM[1]==='str'||tM[1]==='inlineStr')){
-          var inlineM = cellXml.match(/<t[^>]*>([^<]*)<\/t>/);
-          if(inlineM) val = inlineM[1];
-        }
-        val = val.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#039;/g,"'");
+        if(type==='s') val = sharedStrings[parseInt(val,10)] || '';
       }
-      result[col] = val;
+      result[col] = { v: decodeXml(val), num: (type==='n' && val!=='') };
     });
     return result;
   });
@@ -979,10 +1064,14 @@ function parseXLSX(arrayBuffer){
   if(rows.length < 2) throw new Error('Le fichier ne contient pas assez de donnees.');
 
   // Mapper les colonnes depuis la ligne d\'en-tete
-  var header = rows[0];
+  // En-tête = première ligne non vide
+  var hIdx = 0;
+  while(hIdx < rows.length && Object.keys(rows[hIdx]).every(function(k){ return !String(rows[hIdx][k].v).trim(); })) hIdx++;
+  if(hIdx >= rows.length-1) throw new Error('Le fichier ne contient pas assez de donnees.');
+  var header = rows[hIdx];
   var colMap = {};
   Object.keys(header).forEach(function(col){
-    var v = String(header[col]).toLowerCase().trim();
+    var v = String(header[col].v).toLowerCase().trim();
     if(v==='date')                                           colMap.date    = col;
     if(v.includes('facture'))                                colMap.facture = col;
     if(v==='prenom'||v==='prénom'||v==='firstname')          colMap.prenom  = col;
@@ -1005,22 +1094,79 @@ function parseXLSX(arrayBuffer){
     return isNaN(n) ? 0 : Math.round(n);
   }
 
-  return rows.slice(1).filter(function(r){ return r[colMap.facture]; }).map(function(r){
+  function get(r, key){
+    var cell = colMap[key] ? r[colMap[key]] : null;
+    return cell ? String(cell.v).trim() : '';
+  }
+
+  // Les dates Excel sont stockées comme un nombre de jours depuis le 30.12.1899
+  function getDate(r){
+    var cell = colMap.date ? r[colMap.date] : null;
+    if(!cell) return '';
+    var n = parseFloat(cell.v);
+    if(cell.num && !isNaN(n) && n > 1000 && n < 100000){
+      var d = new Date(Date.UTC(1899,11,30) + Math.floor(n)*86400000);
+      var dd = String(d.getUTCDate()).padStart(2,'0');
+      var mm = String(d.getUTCMonth()+1).padStart(2,'0');
+      return dd+'.'+mm+'.'+d.getUTCFullYear();
+    }
+    return String(cell.v).trim();
+  }
+
+  return rows.slice(hIdx+1).filter(function(r){ return get(r,'facture'); }).map(function(r){
     return {
-      date:    String(r[colMap.date]    ||''),
-      facture: String(r[colMap.facture] ||''),
-      prenom:  String(r[colMap.prenom]  ||''),
-      nom:     String(r[colMap.nom]     ||''),
-      email:   String(r[colMap.email]   ||''),
-      tel:     String(r[colMap.tel]     ||''),
-      adresse: String(r[colMap.adresse] ||''),
-      cp:      String(r[colMap.cp]      ||''),
-      ville:   String(r[colMap.ville]   ||''),
-      petite:  toInt(r[colMap.petite]),
-      moyenne: toInt(r[colMap.moyenne]),
-      grande:  toInt(r[colMap.grande]),
+      date:    getDate(r),
+      facture: get(r,'facture'),
+      prenom:  get(r,'prenom'),
+      nom:     get(r,'nom'),
+      email:   get(r,'email'),
+      tel:     get(r,'tel'),
+      adresse: get(r,'adresse'),
+      cp:      get(r,'cp'),
+      ville:   get(r,'ville'),
+      petite:  toInt(get(r,'petite')),
+      moyenne: toInt(get(r,'moyenne')),
+      grande:  toInt(get(r,'grande')),
     };
   });
+}
+
+// Trouve le chemin XML de la première feuille déclarée dans le classeur
+function firstSheetPath(entries){
+  var fallback = 'xl/worksheets/sheet1.xml';
+  try {
+    var wb = entries['xl/workbook.xml'] && utf8Decode(entries['xl/workbook.xml']);
+    var rels = entries['xl/_rels/workbook.xml.rels'] && utf8Decode(entries['xl/_rels/workbook.xml.rels']);
+    if(!wb || !rels) return fallback;
+    var sheetTag = wb.match(/<sheet\b[^>]*>/);
+    if(!sheetTag) return fallback;
+    var rid = sheetTag[0].match(/\br:id="([^"]+)"/) || sheetTag[0].match(/\bid="([^"]+)"/);
+    if(!rid) return fallback;
+    var relTags = rels.match(/<Relationship\b[^>]*>/g) || [];
+    for(var i=0;i<relTags.length;i++){
+      var idM = relTags[i].match(/\bId="([^"]+)"/);
+      var tgM = relTags[i].match(/\bTarget="([^"]+)"/);
+      if(idM && tgM && idM[1]===rid[1]){
+        var t = tgM[1];
+        if(t.charAt(0)==='/') return t.slice(1);
+        return 'xl/' + t.replace(/^\.\//,'');
+      }
+    }
+  } catch(e){}
+  return fallback;
+}
+
+function decodeXml(s){
+  return String(s)
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")
+    .replace(/&#x([0-9a-fA-F]+);/g,function(_,h){ return String.fromCharCode(parseInt(h,16)); })
+    .replace(/&#(\d+);/g,function(_,d){ return String.fromCharCode(parseInt(d,10)); })
+    .replace(/&amp;/g,'&');
+}
+
+// Échappe le texte avant de l'insérer en HTML (noms avec &, <, etc.)
+function esc(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1196,7 +1342,7 @@ function inflateRaw(src, expectedSize){
 
 // ═══════════════════════════════════════════════════════
 // EXPORT TOUTES LES FACTURES — PDF multi-pages natif
-// Génère un PDF pur (sans librairie) avec une page par commande
+// Ouvre une page par commande puis la boîte d’impression (« Enregistrer en PDF »)
 // ═══════════════════════════════════════════════════════
 function exportAllPDF(){
   var btn = document.getElementById('btn-export-all');
@@ -1223,7 +1369,7 @@ function exportAllPDF(){
     var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
     var flat = [];
     TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-    var total = flat.reduce(function(s,x){ return s+x.poids*prixKg; },0);
+    var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
     var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
 
     var rows = flat.map(function(x,i){
@@ -1232,7 +1378,7 @@ function exportAllPDF(){
         '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
         '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
         '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+(x.poids*prixKg).toFixed(2).replace('.',',')+' CHF</td>'+
+        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(lineAmt(x.poids))+' CHF</td>'+
       '</tr>';
     }).join('');
 
@@ -1244,14 +1390,14 @@ function exportAllPDF(){
         '</div>'+
         '<div class="invoice-meta">'+
           '<div class="invoice-num-label">Facture</div>'+
-          '<div class="invoice-num">'+cmd.facture+'</div>'+
-          '<div class="invoice-date">'+cmd.date+'</div>'+
+          '<div class="invoice-num">'+esc(cmd.facture)+'</div>'+
+          '<div class="invoice-date">'+esc(cmd.date)+'</div>'+
           '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
         '</div>'+
       '</div>'+
       '<div class="section">'+
         '<div class="section-label">Client</div>'+
-        '<div class="client-name">'+cmd.prenom+' '+cmd.nom+'</div>'+
+        '<div class="client-name">'+esc(cmd.prenom+' '+cmd.nom)+'</div>'+clientDetailHtml(cmd)+
       '</div>'+
       '<div class="summary">'+
         '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
@@ -1320,9 +1466,7 @@ pages+
   btn.textContent = orig;
   btn.disabled = false;
 
-  var w = window.open('','_blank');
-  w.document.write(html);
-  w.document.close();
+  openPrintWindow(html);
 }
 
 
