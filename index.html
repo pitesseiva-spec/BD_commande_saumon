@@ -170,6 +170,7 @@ tfoot td.r{font-size:18px;color:#c8a96e}
       <div style="font-size:11px;color:#bbb">Format : .xlsx (Excel) — ou une session .json sauvegardée</div>
     </div>
     <button class="btn btn-ghost" style="margin-top:14px;font-size:12px" onclick="document.getElementById('json-input').click()">💾 Reprendre une session sauvegardée (.json)</button>
+    <div style="margin-top:28px"><a href="#" onclick="wipeAllData();return false" style="font-size:12px;color:#ad1457">🧹 Effacer toutes les données de cet ordinateur</a></div>
   </div>
 
   <!-- ÉTAPE 2 : prix -->
@@ -696,6 +697,21 @@ function resetAllEntries(){
         '</div>';
       showToast('✓ Toutes les saisies ont été effacées.', true);
     }
+  );
+}
+
+// Fin de vente : efface tout ce que l'app a gardé dans ce navigateur
+// (commandes avec noms/adresses/téléphones, plaques, réglages et statuts de paiement).
+function wipeAllData(){
+  showConfirmModal(
+    '🧹 Effacer toutes les données de cet ordinateur ?',
+    'Commandes et coordonnées des clients, plaques scannées, prix, réglages du tableau Google (adresse et PIN) et statuts de paiement seront supprimés de ce navigateur. '+
+    'Le tableau Google et les fichiers .json exportés ne sont pas touchés. Exporte la session avant si tu en as encore besoin.',
+    function(){
+      try { localStorage.removeItem(LS_KEY); localStorage.removeItem(PAY_KEY); } catch(e){}
+      location.reload();
+    },
+    'Tout effacer'
   );
 }
 
@@ -1720,6 +1736,8 @@ var payStatus = {};     // n° facture -> {statut, statutLabel, date, par, rem, 
 var payLastSync = '';
 var payFilter = 'impayes';
 var PAY_STATUTS = {
+  impaye:   { label:'Non payé',    short:'Non payé',  color:'#c62828', bg:'#fdecea' },
+  // anciens statuts (gardés pour les lignes déjà enregistrées)
   paye:     { label:'Payé',        short:'Payé',      color:'#2e7d32', bg:'#e8f5e9' },
   bv:       { label:'Bulletin de versement remis', short:'BV remis', color:'#b36a00', bg:'#fff3e0' },
   plustard: { label:'Paiera plus tard', short:'Plus tard', color:'#c62828', bg:'#fdecea' }
@@ -1850,20 +1868,18 @@ function payRows(){
     return r;
   });
 }
+function isUnpaid(st){ return st==='impaye' || st==='bv' || st==='plustard'; }
 var PAY_FILTERS = {
-  impayes:  { label:'Non payés (BV + plus tard)', test:function(r){ return r.statut==='bv'||r.statut==='plustard'; } },
-  bv:       { label:'BV remis',      test:function(r){ return r.statut==='bv'; } },
-  plustard: { label:'Plus tard',     test:function(r){ return r.statut==='plustard'; } },
-  paye:     { label:'Payés',         test:function(r){ return r.statut==='paye'; } },
-  sans:     { label:'Sans statut',   test:function(r){ return !r.statut; } },
+  impayes:  { label:'Non payés',     test:function(r){ return isUnpaid(r.statut); } },
+  payes:    { label:'Payés',         test:function(r){ return !isUnpaid(r.statut); } },
   tous:     { label:'Tous',          test:function(){ return true; } }
 };
 
 function renderPayments(msg, ok){
   var box = document.getElementById('pay-box'); if(!box) return;
   var rows = payRows();
-  var cnt = { paye:0, bv:0, plustard:0, sans:0 }, du = 0;
-  rows.forEach(function(r){ if(r.statut) cnt[r.statut]++; else cnt.sans++; if(r.statut==='bv'||r.statut==='plustard') du += r.montant; });
+  var nImp = 0, nOk = 0, du = 0;
+  rows.forEach(function(r){ if(isUnpaid(r.statut)){ nImp++; du += r.montant; } else nOk++; });
   var f = PAY_FILTERS[payFilter];
   var shown = rows.filter(f.test);
   var configured = payCfg.url && payCfg.pin;
@@ -1884,6 +1900,7 @@ function renderPayments(msg, ok){
       '<div style="margin-top:10px;display:flex;gap:8px;align-items:center">'+
         '<button class="btn btn-gold" style="font-size:13px" onclick="paySaveCfg()">Enregistrer et tester</button>'+
         '<span style="font-size:12px;color:#888">Les QR codes apparaissent sur les factures une fois l\'adresse enregistrée.</span>'+
+        '<a href="#" onclick="closePayments();wipeAllData();return false" style="margin-left:auto;font-size:12px;color:#ad1457;white-space:nowrap">🧹 Effacer toutes les données de cet ordinateur</a>'+
       '</div>'+
     '</details>'+
     (msg ? '<div class="feedback '+(ok?'fb-ok':'fb-err')+'" style="margin:0 0 14px;font-size:15px">'+esc(msg)+'</div>' : '')+
@@ -1894,9 +1911,8 @@ function renderPayments(msg, ok){
       '<span style="font-size:12px;color:#999;margin-left:auto">'+(payLastSync?'Dernière actualisation : '+esc(payLastSync):'Pas encore actualisé')+'</span>'+
     '</div>'+
     // Résumé
-    '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px">'+
-      payStat('Payés', cnt.paye, '#2e7d32')+payStat('BV remis', cnt.bv, '#b36a00')+payStat('Plus tard', cnt.plustard, '#c62828')+
-      payStat('Sans statut', cnt.sans, '#888')+payStat('Reste à encaisser', money(du)+' CHF', '#1a1a1a')+
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">'+
+      payStat('Non payés', nImp, '#c62828')+payStat('Payés', nOk, '#2e7d32')+payStat('Reste à encaisser', money(du)+' CHF', '#1a1a1a')+
     '</div>'+
     // Filtres
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+
@@ -1914,7 +1930,7 @@ function renderPayments(msg, ok){
     '<div style="overflow-x:auto"><table style="font-size:14px"><thead><tr><th>#</th><th>N° Facture</th><th>Client</th><th>Téléphone</th><th class="r">Montant</th><th>Statut</th><th>Mis à jour</th><th>Remarque</th></tr></thead><tbody>'+
       shown.map(function(r){
         return '<tr><td style="color:#999">'+r.num+'</td><td>'+esc(r.f)+'</td><td style="font-weight:600">'+esc(r.client)+'</td><td>'+esc(r.tel)+'</td>'+
-          '<td class="r">'+(r.montant?money(r.montant)+' CHF':'—')+'</td><td>'+(payBadge(r.f, true)||'<span style="color:#bbb">—</span>')+'</td>'+
+          '<td class="r">'+(r.montant?money(r.montant)+' CHF':'—')+'</td><td>'+(payBadge(r.f, true)||'<span style="color:#2e7d32;font-weight:600">Payé</span>')+'</td>'+
           '<td style="font-size:12px;color:#777">'+esc(r.date)+(r.par?'<br>'+esc(r.par):'')+'</td><td style="font-size:13px">'+esc(r.rem)+'</td></tr>';
       }).join('')+
     '</tbody></table></div>');
@@ -1950,7 +1966,7 @@ function payListRows(){ return payRows().filter(PAY_FILTERS[payFilter].test); }
 
 function payExportCsv(){
   var rows = payListRows();
-  var lab = function(s){ return PAY_STATUTS[s] ? PAY_STATUTS[s].label : ''; };
+  var lab = function(s){ return PAY_STATUTS[s] ? PAY_STATUTS[s].label : 'Payé'; };
   var q = function(v){ v = String(v==null?'':v); return '"'+v.replace(/"/g,'""')+'"'; };
   var lines = [['N°','N° Facture','Client','Téléphone','Email','Montant CHF','Statut','Mis à jour le','Par','Remarque'].map(q).join(';')];
   rows.forEach(function(r){
@@ -1968,7 +1984,7 @@ function payExportCsv(){
 function payPrintList(){
   var rows = payListRows();
   var tot = rows.reduce(function(s,r){ return s+(r.montant||0); },0);
-  var lab = function(s){ return PAY_STATUTS[s] ? PAY_STATUTS[s].label : '—'; };
+  var lab = function(s){ return PAY_STATUTS[s] ? PAY_STATUTS[s].label : 'Payé'; };
   var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Paiements — '+esc(PAY_FILTERS[payFilter].label)+'</title><style>'+
     'body{font-family:Georgia,sans-serif;font-size:12px;color:#1a1a1a;padding:24px}h1{font-size:20px;margin:0 0 4px}.sub{color:#888;margin-bottom:16px}'+
     'table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#888;border-bottom:2px solid #1a1a1a;padding:6px}'+
