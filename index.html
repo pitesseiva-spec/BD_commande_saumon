@@ -221,8 +221,8 @@ var scanTaille = 'petite';
 var currentView = 'scan';
 
 var TAILLE_KEYS = ['petite','moyenne','grande'];
-var TAILLE_LABELS = {petite:'Petite (500–700g)',moyenne:'Moyenne (700–1000g)',grande:'Grande (1000–1500g)'};
-var TAILLE_RANGES = {petite:[500,700],moyenne:[700,1000],grande:[1000,1500]}; // en grammes
+var TAILLE_LABELS = {petite:'Petite (500–750g)',moyenne:'Moyenne (750–1000g)',grande:'Grande (dès 1000g)'};
+var TAILLE_RANGES = {petite:[500,750],moyenne:[750,1000],grande:[1000,3000]}; // en grammes (grande : pas de limite haute, 3000 = garde-fou)
 var POIDS_MAX_G = 3000; // au-delà : presque sûrement une faute de frappe
 var pendingFeedback = null;
 
@@ -990,7 +990,7 @@ function handleScan(e){
   plaques[selectedFacture][taille].push(poids);
   var rg = TAILLE_RANGES[taille];
   if(g < rg[0] || g > rg[1]){
-    pendingFeedback = {kind:'warn', msg:Math.round(g)+' g ajouté, mais hors fourchette '+rg[0]+'–'+rg[1]+' g ('+taille+'). Vérifie ou supprime avec ×.'};
+    pendingFeedback = {kind:'warn', msg:Math.round(g)+' g ajouté, mais hors fourchette '+(taille==='grande'?'dès '+rg[0]:rg[0]+'–'+rg[1])+' g ('+taille+'). Vérifie ou supprime avec ×.'};
   } else {
     pendingFeedback = {kind:'ok', msg:'+'+Math.round(g)+' g  ·  '+TAILLE_LABELS[taille]};
   }
@@ -1090,130 +1090,7 @@ function printInvoice(){
   var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
   if(!cmd) return;
   var cmdNum = commandes.indexOf(cmd) + 1;
-  var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
-  var flat = [];
-  TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
-  var total = flat.reduce(function(s,x){ return s+x.amt; },0);
-  var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
-  var today = new Date().toLocaleDateString('fr-CH');
-
-  var tailleFr = {petite:'Petite (500-700g)', moyenne:'Moyenne (700-1000g)', grande:'Grande (1000-1500g)'};
-
-  var rows = flat.map(function(x,i){
-    return '<tr>'+
-      '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
-      '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
-      '<td style="padding:9px 8px">'+(x.lbl?'≈ ':'')+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
-      '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(x.amt)+' CHF</td>'+
-    '</tr>';
-  }).join('');
-
-  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'+
-'<title>Facture '+cmdNum+' - '+esc(cmd.prenom+' '+cmd.nom)+'</title>'+
-'<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
-'<style>'+
-'*{margin:0;padding:0;box-sizing:border-box}'+
-'body{font-family:\'Source Sans 3\',Georgia,sans-serif;color:#1a1a1a;background:#fff;padding:40px 48px;max-width:700px;margin:0 auto;font-size:13px}'+
-
-/* HEADER */
-''.concat(
-'.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid #ddd}'+
-'.brand{display:flex;flex-direction:column;gap:6px}'+
-'.brand-name{font-family:\'Playfair Display\',serif;font-size:24px;font-weight:700;color:#1a1a1a;letter-spacing:-0.5px}'+
-'.brand-name em{color:#c8a96e;font-style:normal}'+
-'.brand-school{display:flex;align-items:center;gap:8px}'+
-'.brand-school img{height:28px;border-radius:2px}'+
-'.brand-school span{font-size:11px;color:#666;line-height:1.3}'+
-'.invoice-meta{text-align:right}'+
-'.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
-'.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:#1a1a1a}'+
-'.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
-'.commande-badge{display:block;border:2px solid #c8a96e;color:#c8a96e;font-size:28px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:8px 14px;border-radius:4px;margin-top:8px;text-align:center;font-family:\'Playfair Display\',serif}'+
-
-/* SECTION CLIENT */
-'.section{margin-bottom:24px}'+
-'.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}'+
-'.client-name{font-size:16px;font-weight:700;margin-bottom:3px}'+
-'.client-detail{color:#555;line-height:1.7;font-size:12px}'+
-
-/* RÉSUMÉ */
-'.summary{display:flex;gap:0;border:1px solid #e8e8e8;border-radius:4px;overflow:hidden;margin-bottom:24px}'+
-'.summary-item{flex:1;padding:12px 16px;border-right:1px solid #e8e8e8;text-align:center}'+
-'.summary-item:last-child{border-right:none}'+
-'.summary-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;margin-bottom:4px}'+
-'.summary-value{font-size:16px;font-weight:700;color:#1a1a1a}'+
-'.summary-value em{color:#c8a96e;font-style:normal}'+
-
-/* TABLEAU */
-'table{width:100%;border-collapse:collapse;margin-bottom:0}'+
-'thead th{padding:8px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;font-weight:600;border-bottom:1px solid #ddd}'+
-'thead th:last-child{text-align:right}'+
-'tbody tr{border-bottom:1px solid #f0f0f0}'+
-'tbody tr:last-child{border-bottom:none}'+
-'.total-row td{padding:14px 8px;font-weight:700;font-size:14px;border-top:1px solid #ddd}'+
-'.total-amount{text-align:right;font-size:20px;color:#c8a96e;font-family:\'Playfair Display\',serif}'+
-
-/* FOOTER */
-'.footer{font-size:10px;color:#bbb;text-align:center;padding-top:12px;border-top:1px solid #eee;line-height:1.8}'+
-
-QR_PRINT_CSS+'@media print{body{padding:24px 32px}}'
-)
-+'</style></head><bo'+'dy>'+
-
-/* HEADER */
-'<div class="header">'+
-  '<div class="brand">'+
-    '<div class="brand-name">Saumon<em>Festif</em></div>'+
-    '<div class="brand-school" style="margin-top:4px">'+
-      '<span style="font-size:11px;color:#888">Ecole Rudolf Steiner &mdash; Lausanne</span>'+
-    '</div>'+
-  '</div>'+
-  '<div class="invoice-meta">'+
-    '<div class="invoice-num-label">Facture</div>'+
-    '<div class="invoice-num">'+esc(cmd.facture)+'</div>'+
-    '<div class="invoice-date">'+esc(cmd.date)+'</div>'+
-    '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
-  '</div>'+
-'</div>'+
-
-/* CLIENT */
-'<div class="section">'+
-  '<div class="section-label">Client</div>'+
-  '<div class="client-name">'+esc(cmd.prenom+' '+cmd.nom)+'</div>'+clientDetailHtml(cmd)+
-'</div>'+
-
-/* RÉSUMÉ */
-'<div class="summary">'+
-  '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
-  '<div class="summary-item"><div class="summary-label">Plaques</div><div class="summary-value">'+flat.length+'</div></div>'+
-  '<div class="summary-item"><div class="summary-label">Poids total</div><div class="summary-value">'+totalPoids.toFixed(3).replace('.',',')+' kg</div></div>'+
-'</div>'+
-
-/* TABLEAU */
-'<table>'+
-  '<thead><tr>'+
-    '<th style="width:32px">#</th>'+
-    '<th>Taille</th>'+
-    '<th>Poids</th>'+
-    '<th>Prix/kg</th>'+
-    '<th style="text-align:right">Montant</th>'+
-  '</tr></thead>'+
-  '<tbody>'+rows+'</tbody>'+
-  '<tfoot><tr class="total-row">'+
-    '<td colspan="4">Total à payer</td>'+
-    '<td class="total-amount">'+total.toFixed(2).replace('.',',')+' CHF</td>'+
-  '</tr></tfoot>'+
-'</table>'+
-
-/* FOOTER ÉCOLE */
-qrBlockHtml(cmd)+
-'<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+today+'</div>'+
-'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
-'<\/bo'+'dy><\/html>';
-
-
-  openPrintWindow(html);
+  openPrintWindow(invoicesDocHtml([cmd], 'Facture '+cmdNum+' - '+cmd.prenom+' '+cmd.nom));
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1562,115 +1439,14 @@ function exportAllPDF(){
   });
 
   if(facturesAvecPlaques.length===0){
-    alert('Aucune plaque scannée. Scannez d\'abord les plaques de chaque commande.');
+    showToast('Aucune plaque scannée : scanne d\'abord les plaques.', false);
     return;
   }
 
   btn.textContent = '⏳ Génération…';
   btn.disabled = true;
 
-  var tailleFr = {petite:'Petite (500-700g)', moyenne:'Moyenne (700-1000g)', grande:'Grande (1000-1500g)'};
-  var todayStr = new Date().toLocaleDateString('fr-CH');
-
-  function makeInvoicePage(cmd){
-    var cmdNum = commandes.indexOf(cmd) + 1;
-    var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
-    var flat = [];
-    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
-    var total = flat.reduce(function(s,x){ return s+x.amt; },0);
-    var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
-
-    var rows = flat.map(function(x,i){
-      return '<tr>'+
-        '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
-        '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
-        '<td style="padding:9px 8px">'+(x.lbl?'≈ ':'')+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
-        '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(x.amt)+' CHF</td>'+
-      '</tr>';
-    }).join('');
-
-    return '<div class="page">'+
-      '<div class="header">'+
-        '<div class="brand">'+
-          '<div class="brand-name">Saumon<em>Festif</em></div>'+
-          '<div class="brand-school"><span>Ecole Rudolf Steiner &mdash; Lausanne</span></div>'+
-        '</div>'+
-        '<div class="invoice-meta">'+
-          '<div class="invoice-num-label">Facture</div>'+
-          '<div class="invoice-num">'+esc(cmd.facture)+'</div>'+
-          '<div class="invoice-date">'+esc(cmd.date)+'</div>'+
-          '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
-        '</div>'+
-      '</div>'+
-      '<div class="section">'+
-        '<div class="section-label">Client</div>'+
-        '<div class="client-name">'+esc(cmd.prenom+' '+cmd.nom)+'</div>'+clientDetailHtml(cmd)+
-      '</div>'+
-      '<div class="summary">'+
-        '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
-        '<div class="summary-item"><div class="summary-label">Plaques</div><div class="summary-value">'+flat.length+'</div></div>'+
-        '<div class="summary-item"><div class="summary-label">Poids total</div><div class="summary-value">'+totalPoids.toFixed(3).replace('.',',')+' kg</div></div>'+
-      '</div>'+
-      '<table>'+
-        '<thead><tr>'+
-          '<th style="width:32px">#</th>'+
-          '<th>Taille</th><th>Poids</th><th>Prix/kg</th>'+
-          '<th style="text-align:right">Montant</th>'+
-        '</tr></thead>'+
-        '<tbody>'+rows+'</tbody>'+
-        '<tfoot><tr class="total-row">'+
-          '<td colspan="4">Total à payer</td>'+
-          '<td class="total-amount">'+total.toFixed(2).replace('.',',')+' CHF</td>'+
-        '</tr></tfoot>'+
-      '</table>'+
-      qrBlockHtml(cmd)+
-      '<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+todayStr+'</div>'+
-    '</div>';
-  }
-
-  var pages = facturesAvecPlaques.map(makeInvoicePage).join('');
-
-  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'+
-'<title>Toutes les factures — SaumonFestif</title>'+
-'<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
-'<style>'+
-'*{margin:0;padding:0;box-sizing:border-box}'+
-'body{font-family:\'Source Sans 3\',Georgia,sans-serif;color:#1a1a1a;background:#fff;font-size:13px}'+
-'.page{padding:40px 48px;max-width:700px;margin:0 auto;page-break-after:always}'+
-'.page:last-child{page-break-after:avoid}'+
-'.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid #ddd}'+
-'.brand-name{font-family:\'Playfair Display\',serif;font-size:24px;font-weight:700;letter-spacing:-0.5px}'+
-'.brand-name em{color:#c8a96e;font-style:normal}'+
-'.brand-school{margin-top:4px;font-size:11px;color:#888}'+
-'.invoice-meta{text-align:right}'+
-'.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
-'.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700}'+
-'.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
-'.commande-badge{display:block;border:2px solid #c8a96e;color:#c8a96e;font-size:28px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:8px 14px;border-radius:4px;margin-top:8px;text-align:center;font-family:\'Playfair Display\',serif}'+
-'.section{margin-bottom:24px}'+
-'.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #eee}'+
-'.client-name{font-size:16px;font-weight:700;margin-bottom:3px}'+
-'.client-detail{color:#555;line-height:1.7;font-size:12px}'+
-'.summary{display:flex;border:1px solid #e8e8e8;border-radius:4px;overflow:hidden;margin-bottom:24px}'+
-'.summary-item{flex:1;padding:12px 16px;border-right:1px solid #e8e8e8;text-align:center}'+
-'.summary-item:last-child{border-right:none}'+
-'.summary-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;margin-bottom:4px}'+
-'.summary-value{font-size:16px;font-weight:700}'+
-'.summary-value em{color:#c8a96e;font-style:normal}'+
-'table{width:100%;border-collapse:collapse;margin-bottom:0}'+
-'thead th{padding:8px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;font-weight:600;border-bottom:1px solid #ddd}'+
-'thead th:last-child{text-align:right}'+
-'tbody tr{border-bottom:1px solid #f0f0f0}'+
-'tbody tr:last-child{border-bottom:none}'+
-'.total-row td{padding:14px 8px;font-weight:700;font-size:14px;border-top:1px solid #ddd}'+
-'.total-amount{text-align:right;font-size:20px;color:#c8a96e;font-family:\'Playfair Display\',serif}'+
-'.footer{font-size:10px;color:#bbb;text-align:center;padding-top:12px;margin-top:28px;border-top:1px solid #eee;line-height:1.8}'+
-QR_PRINT_CSS+'@media print{.page{padding:24px 32px}}'+
-'<\/style><\/head><bo'+'dy>'+
-pages+
-'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
-'<\/bo'+'dy><\/html>';
+  var html = invoicesDocHtml(facturesAvecPlaques, 'Toutes les factures — SaumonFestif');
 
   btn.textContent = orig;
   btn.disabled = false;
@@ -1679,6 +1455,259 @@ pages+
 }
 
 
+
+// ═══════════════════════════════════════════════════════
+// FACTURES — mise en page A4 + QR-facture suisse (bulletin de versement)
+// ═══════════════════════════════════════════════════════
+// Coordonnées bancaires (reprises du bulletin de l'association)
+var BILL = {
+  iban:    'CH9209000000100128583',
+  name:    "Assoc. de l'école R. Steiner",
+  street:  'Route du Bois-Genoud',
+  number:  '36',
+  pcode:   '1023',
+  town:    'Crissier',
+  country: 'CH',
+  message: 'Saumon'            // complété par « - Facture N° … »
+};
+
+// Caractères admis dans une QR-facture (jeu latin) : on remplace le reste
+function qrText(s, max){
+  s = String(s==null?'':s).normalize('NFC')
+    .replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/[\u201C\u201D\u201E\u2033]/g,'"')
+    .replace(/[\u2010-\u2015]/g,'-').replace(/[\r\n\t]+/g,' ')
+    .replace(/[^\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u20AC]/g,'')
+    .replace(/\s+/g,' ').trim();
+  return max ? s.slice(0,max) : s;
+}
+
+// « Rue A 1 » → ['Rue A','1'] ; « 12 rue X » → ['rue X','12']
+function splitStreet(a){
+  a = qrText(a);
+  var m = a.match(/^(.*?)[\s,]+(\d+\s?[a-zA-Z]?(?:[\/-]\d+)?)$/);
+  if(m && m[1]) return [m[1], m[2]];
+  m = a.match(/^(\d+\s?[a-zA-Z]?)[\s,]+(.+)$/);
+  if(m) return [m[2], m[1]];
+  return [a, ''];
+}
+
+function billDebtor(cmd){
+  var name = qrText((cmd.prenom+' '+cmd.nom), 70);
+  var cp = qrText(cmd.cp, 16), town = qrText(cmd.ville, 35);
+  if(!name || !cp || !town) return null;           // adresse incomplète : champ laissé vide sur le bulletin
+  var st = splitStreet(cmd.adresse);
+  var country = /^\d{5}$/.test(cp) ? 'FR' : 'CH';
+  return { name:name, street:st[0].slice(0,70), number:st[1].slice(0,16), pcode:cp, town:town, country:country };
+}
+
+function billMessage(cmd){
+  return qrText(BILL.message+' - Facture '+cmd.facture+' - Cde '+(commandes.indexOf(cmd)+1), 140);
+}
+
+// Contenu du QR code selon la norme suisse (SPC 0200)
+function qrBillPayload(cmd){
+  var amt = invoiceTotal(cmd);
+  var d = billDebtor(cmd);
+  var L = [
+    'SPC','0200','1', BILL.iban,
+    'S', qrText(BILL.name,70), qrText(BILL.street,70), qrText(BILL.number,16), BILL.pcode, qrText(BILL.town,35), BILL.country,
+    '','','','','','','',                                   // créancier final (inutilisé)
+    amt>0 ? amt.toFixed(2) : '', 'CHF',
+  ];
+  if(d) L.push('S', d.name, d.street, d.number, d.pcode, d.town, d.country);
+  else  L.push('','','','','','','');
+  L.push('NON','', billMessage(cmd), 'EPD');
+  return L.join('\r\n');
+}
+
+function qrBillSvg(payload){
+  var q = qrcode(0,'M');
+  q.addData(unescape(encodeURIComponent(payload)), 'Byte');   // octets UTF-8
+  q.make();
+  var n = q.getModuleCount(), path = '';
+  for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(q.isDark(r,c)) path += 'M'+c+' '+r+'h1v1h-1z';
+  // Croix suisse au centre : 7 mm sur 46 mm
+  var s = n*7/46, x0 = (n-s)/2, b = s*0.06, k = s-2*b;
+  var armL = k*0.62, armW = k*0.19, cx = n/2;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges">'+
+    '<rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+path+'" fill="#000"/>'+
+    '<rect x="'+x0+'" y="'+x0+'" width="'+s+'" height="'+s+'" fill="#fff"/>'+
+    '<rect x="'+(x0+b)+'" y="'+(x0+b)+'" width="'+k+'" height="'+k+'" fill="#000"/>'+
+    '<rect x="'+(cx-armW/2)+'" y="'+(cx-armL/2)+'" width="'+armW+'" height="'+armL+'" fill="#fff" shape-rendering="geometricPrecision"/>'+
+    '<rect x="'+(cx-armL/2)+'" y="'+(cx-armW/2)+'" width="'+armL+'" height="'+armW+'" fill="#fff" shape-rendering="geometricPrecision"/>'+
+  '</svg>';
+}
+
+function fmtIban(i){ return i.replace(/(.{4})/g,'$1 ').trim(); }
+function fmtBillAmt(a){ var p = a.toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+p[1]; }
+
+function billAddrHtml(o){
+  return esc(o.name)+'<br>'+esc((o.street+' '+o.number).trim())+(o.street||o.number?'<br>':'')+esc(o.pcode+' '+o.town);
+}
+
+// Partie paiement A6 (210 × 105 mm) à détacher
+function qrBillHtml(cmd){
+  var amt = invoiceTotal(cmd);
+  var d = billDebtor(cmd);
+  var cred = { name:BILL.name, street:BILL.street, number:BILL.number, pcode:BILL.pcode, town:BILL.town };
+  var acct = fmtIban(BILL.iban)+'<br>'+billAddrHtml(cred);
+  var amtTxt = amt>0 ? fmtBillAmt(amt) : '';
+  var corners = function(w,h){ return '<div class="qb-box" style="width:'+w+'mm;height:'+h+'mm"></div>'; };
+  var debR = d ? '<div class="qb-v">'+billAddrHtml(d)+'</div>' : corners(52,20);
+  var debP = d ? '<div class="qb-v">'+billAddrHtml(d)+'</div>' : corners(65,25);
+  return '<div class="qrbill">'+
+    '<div class="qb-cut">✂</div>'+
+    '<div class="qb-rcpt">'+
+      '<div class="qb-title">Récépissé</div>'+
+      '<div class="qb-h">Compte / Payable à</div><div class="qb-v">'+acct+'</div>'+
+      '<div class="qb-h">Payable par</div>'+debR+
+      '<div class="qb-amt"><div><div class="qb-h">Monnaie</div><div class="qb-v">CHF</div></div>'+
+        '<div><div class="qb-h">Montant</div><div class="qb-v">'+(amtTxt||'')+'</div></div></div>'+
+      '<div class="qb-depot">Point de dépôt</div>'+
+    '</div>'+
+    '<div class="qb-pay">'+
+      '<div class="qb-left">'+
+        '<div class="qb-title">Section paiement</div>'+
+        '<div class="qb-qr">'+qrBillSvg(qrBillPayload(cmd))+'</div>'+
+        '<div class="qb-amt"><div><div class="qb-h">Monnaie</div><div class="qb-v">CHF</div></div>'+
+          '<div><div class="qb-h">Montant</div><div class="qb-v">'+(amtTxt||'')+'</div></div></div>'+
+      '</div>'+
+      '<div class="qb-right">'+
+        '<div class="qb-h">Compte / Payable à</div><div class="qb-v">'+acct+'</div>'+
+        '<div class="qb-h">Informations supplémentaires</div><div class="qb-v">'+esc(billMessage(cmd))+'</div>'+
+        '<div class="qb-h">Payable par'+(d?'':' (nom/adresse)')+'</div>'+debP+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+var QRBILL_CSS =
+  '.qrbill{position:relative;width:210mm;height:105mm;display:flex;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;color:#000;border-top:1px dashed #000;break-inside:avoid;page-break-inside:avoid;flex-shrink:0;background:#fff}'+
+  '.qb-cut{position:absolute;top:-3.2mm;left:6mm;font-size:12px;line-height:1;background:#fff;padding:0 1mm}'+
+  '.qb-rcpt{width:62mm;height:105mm;padding:5mm;border-right:1px dashed #000;position:relative}'+
+  '.qb-rcpt .qb-title{font-size:11pt;font-weight:700;margin-bottom:3.5mm}'+
+  '.qb-rcpt .qb-h{font-size:6pt;font-weight:700;margin-top:2.5mm}.qb-rcpt .qb-v{font-size:8pt;line-height:1.25}'+
+  '.qb-rcpt .qb-amt{position:absolute;top:63mm;left:5mm;display:flex;gap:6mm}'+
+  '.qb-depot{position:absolute;top:82mm;right:5mm;font-size:6pt;font-weight:700}'+
+  '.qb-pay{width:148mm;height:105mm;padding:5mm;display:flex}'+
+  '.qb-left{width:51mm;flex-shrink:0;position:relative}'+
+  '.qb-left .qb-title{font-size:11pt;font-weight:700}'+
+  '.qb-qr{width:46mm;height:46mm;margin-top:5mm}.qb-qr svg{width:100%;height:100%;display:block}'+
+  '.qb-left .qb-amt{position:absolute;top:63mm;left:0;display:flex;gap:6mm}'+
+  '.qb-pay .qb-h{font-size:8pt;font-weight:700;margin-top:3mm}.qb-pay .qb-h:first-child{margin-top:0}'+
+  '.qb-pay .qb-v{font-size:10pt;line-height:1.25}'+
+  '.qb-box{margin-top:1mm;background:'+
+    'linear-gradient(#000,#000) top left/3mm .75pt,linear-gradient(#000,#000) top left/.75pt 2mm,'+
+    'linear-gradient(#000,#000) top right/3mm .75pt,linear-gradient(#000,#000) top right/.75pt 2mm,'+
+    'linear-gradient(#000,#000) bottom left/3mm .75pt,linear-gradient(#000,#000) bottom left/.75pt 2mm,'+
+    'linear-gradient(#000,#000) bottom right/3mm .75pt,linear-gradient(#000,#000) bottom right/.75pt 2mm;background-repeat:no-repeat}';
+
+// ── Une page de facture ─────────────────────────────────
+var TAILLE_FR = {petite:'Petite (500-750g)', moyenne:'Moyenne (750-1000g)', grande:'Grande (dès 1000g)'};
+
+function invoicePageHtml(cmd){
+  var cmdNum = commandes.indexOf(cmd) + 1;
+  var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
+  var flat = [];
+  TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
+  var total = flat.reduce(function(s,x){ return s+x.amt; },0);
+  var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
+  var today = new Date().toLocaleDateString('fr-CH');
+  var rows = flat.map(function(x,i){
+    return '<tr>'+
+      '<td class="n">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
+      '<td>'+TAILLE_FR[x.taille]+'</td>'+
+      '<td>'+(x.lbl?'≈ ':'')+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
+      '<td style="color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
+      '<td style="text-align:right;font-weight:600">'+money(x.amt)+' CHF</td>'+
+    '</tr>';
+  }).join('');
+
+  var compact = flat.length > 6 ? ' compact' : '';      // grosse commande : tout serrer pour garder le bulletin sur la même page
+  return '<div class="page'+compact+'"><div class="content">'+
+    '<div class="header">'+
+      '<div class="brand">'+
+        '<div class="brand-name">Saumon<em>Festif</em></div>'+
+        '<div class="brand-school">Ecole Rudolf Steiner &mdash; Lausanne</div>'+
+      '</div>'+
+      '<div class="invoice-meta">'+
+        '<div class="invoice-num-label">Facture</div>'+
+        '<div class="invoice-num">'+esc(cmd.facture)+'</div>'+
+        '<div class="invoice-date">'+esc(cmd.date)+'</div>'+
+        '<div class="commande-badge">Commande N° '+cmdNum+'</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="section client-row"><div>'+
+      '<div class="section-label">Client</div>'+
+      '<div class="client-name">'+esc(cmd.prenom+' '+cmd.nom)+'</div>'+clientDetailHtml(cmd)+
+    '</div>'+qrBlockHtml(cmd)+'</div>'+
+    '<div class="summary">'+
+      '<div class="summary-item"><div class="summary-label">Prix au kg</div><div class="summary-value"><em>'+prixKg.toFixed(2).replace('.',',')+' CHF</em></div></div>'+
+      '<div class="summary-item"><div class="summary-label">Plaques</div><div class="summary-value">'+flat.length+'</div></div>'+
+      '<div class="summary-item"><div class="summary-label">Poids total</div><div class="summary-value">'+totalPoids.toFixed(3).replace('.',',')+' kg</div></div>'+
+    '</div>'+
+    '<table>'+
+      '<thead><tr><th style="width:32px">#</th><th>Taille</th><th>Poids</th><th>Prix/kg</th><th style="text-align:right">Montant</th></tr></thead>'+
+      '<tbody>'+rows+'</tbody>'+
+      '<tfoot><tr class="total-row"><td colspan="4">Total à payer</td><td class="total-amount">'+money(total)+' CHF</td></tr></tfoot>'+
+    '</table>'+
+    '<div class="pay-note"><strong>Paiement par virement</strong> — '+esc(BILL.name)+' · IBAN '+fmtIban(BILL.iban)+
+      ' · communication : <em>'+esc(billMessage(cmd))+'</em><br>Vous pouvez aussi scanner la section paiement ci-dessous avec votre app bancaire.</div>'+
+    '<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+today+'</div>'+
+  '</div>'+qrBillHtml(cmd)+'</div>';
+}
+
+function invoicesDocHtml(cmds, title){
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">'+
+  '<title>'+esc(title)+'</title>'+
+  '<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">'+
+  '<style>'+
+  '@page{size:A4;margin:0}'+
+  '*{margin:0;padding:0;box-sizing:border-box}'+
+  'body{font-family:\'Source Sans 3\',Georgia,sans-serif;color:#1a1a1a;background:#fff;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  '.page{width:210mm;min-height:296mm;margin:0 auto;display:flex;flex-direction:column;background:#fff;page-break-after:always;break-after:page}'+
+  '.page:last-child{page-break-after:auto;break-after:auto}'+
+  '.content{flex:1;padding:13mm 16mm 6mm}'+
+  '@media screen{body{background:#e9e6e1}.page{margin:8mm auto;box-shadow:0 2px 12px rgba(0,0,0,.15)}}'+
+  '.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #ddd}'+
+  '.brand-name{font-family:\'Playfair Display\',serif;font-size:24px;font-weight:700;letter-spacing:-0.5px}'+
+  '.brand-name em{color:#c8a96e;font-style:normal}'+
+  '.brand-school{margin-top:4px;font-size:11px;color:#888}'+
+  '.invoice-meta{text-align:right}'+
+  '.invoice-num-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#999;margin-bottom:3px}'+
+  '.invoice-num{font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700}'+
+  '.invoice-date{font-size:11px;color:#888;margin-top:3px}'+
+  '.commande-badge{display:block;border:2px solid #c8a96e;color:#c8a96e;font-size:24px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:6px 12px;border-radius:4px;margin-top:6px;text-align:center;font-family:\'Playfair Display\',serif}'+
+  '.section{margin-bottom:16px}'+
+  '.client-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}'+
+  '.section-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#aaa;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #eee;min-width:60mm}'+
+  '.client-name{font-size:16px;font-weight:700;margin-bottom:2px}'+
+  '.client-detail{color:#555;line-height:1.6;font-size:12px}'+
+  '.summary{display:flex;border:1px solid #e8e8e8;border-radius:4px;overflow:hidden;margin-bottom:14px}'+
+  '.summary-item{flex:1;padding:8px 14px;border-right:1px solid #e8e8e8;text-align:center}'+
+  '.summary-item:last-child{border-right:none}'+
+  '.summary-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;margin-bottom:3px}'+
+  '.summary-value{font-size:15px;font-weight:700}'+
+  '.summary-value em{color:#c8a96e;font-style:normal}'+
+  'table{width:100%;border-collapse:collapse}'+
+  'thead th{padding:6px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#999;font-weight:600;border-bottom:1px solid #ddd}'+
+  'tbody td{padding:6px 8px}td.n{color:#999;font-size:11px}'+
+  'tbody tr{border-bottom:1px solid #f0f0f0}tbody tr:last-child{border-bottom:none}'+
+  '.total-row td{padding:10px 8px;font-weight:700;font-size:14px;border-top:1px solid #ddd}'+
+  '.total-amount{text-align:right;font-size:20px;color:#c8a96e;font-family:\'Playfair Display\',serif}'+
+  '.pay-note{margin-top:12px;font-size:11px;color:#444;line-height:1.6;background:#f8f5f0;border-radius:4px;padding:8px 12px}'+
+  '.footer{font-size:10px;color:#aaa;text-align:center;padding-top:8px;margin-top:10px;border-top:1px solid #eee}'+
+  '.client-row .qr-box{margin-top:0;flex-shrink:0}.client-row .qr-img{width:22mm;height:22mm}'+
+  '.compact .content{padding-top:9mm}.compact .header{margin-bottom:10px;padding-bottom:8px}.compact .commande-badge{font-size:18px;padding:3px 10px}'+
+  '.compact .section{margin-bottom:8px}.compact .client-row .qr-img{width:18mm;height:18mm}.compact .summary{display:none}'+
+  '.compact tbody td{padding:2px 8px;font-size:11px}.compact thead th{padding:4px 8px}.compact .total-row td{padding:6px 8px}'+
+  '.compact .pay-note{margin-top:6px;padding:5px 10px}.compact .footer{margin-top:5px;padding-top:5px}'+
+  QR_PRINT_CSS + QRBILL_CSS +
+  '<\/style><\/head><bo'+'dy>'+
+  cmds.map(invoicePageHtml).join('')+
+  '<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print();},300);}<\/scr'+'ipt>'+
+  '<\/bo'+'dy><\/html>';
+}
 
 // ═══════════════════════════════════════════════════════
 // PAIEMENTS — suivi via un tableau Google (Apps Script)
