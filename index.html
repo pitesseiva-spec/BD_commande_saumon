@@ -237,6 +237,12 @@ function countScanned(){
 
 // Montant d'une plaque arrondi au centime : le total = somme des lignes affichées
 function lineAmt(poids){ return Math.round(poids*prixKg*100 + 1e-7)/100; } // 1e-7 : évite 28.035 → 28.03 dû au calcul flottant
+// Une plaque est soit un nombre (poids en kg saisi à la main, facturé poids × prix/kg),
+// soit un objet {kg, prix, code} venant d'une étiquette scannée (facturé au prix de l'étiquette).
+function plKg(x){ return (x && typeof x==='object') ? Number(x.kg) : Number(x); }
+function plIsLbl(x){ return !!(x && typeof x==='object' && x.prix!=null); }
+function plAmt(x){ return plIsLbl(x) ? Math.round(Number(x.prix)*100)/100 : lineAmt(plKg(x)); }
+
 function money(n){ return n.toFixed(2).replace('.',','); }
 
 function fmt(n){ return n.toFixed(2).replace('.',',') + ' CHF'; }
@@ -450,7 +456,13 @@ function importSessionFile(file){
       var p = src[c.facture]; if(!p) return;
       pl[c.facture] = {};
       TAILLE_KEYS.forEach(function(t){
-        pl[c.facture][t] = (Array.isArray(p[t]) ? p[t] : []).map(Number).filter(function(x){ return isFinite(x) && x>0; });
+        pl[c.facture][t] = (Array.isArray(p[t]) ? p[t] : []).map(function(x){
+          if(x && typeof x==='object'){
+            var o = { kg:Number(x.kg), prix:Number(x.prix), code:String(x.code||'') };
+            return (isFinite(o.kg) && o.kg>0 && isFinite(o.prix) && o.prix>0) ? o : null;
+          }
+          var n = Number(x); return (isFinite(n) && n>0) ? n : null;
+        }).filter(function(x){ return x!==null; });
       });
     });
     var prix = parseFloat(data.prixKg);
@@ -831,12 +843,12 @@ function renderRight(view){
             '<div style="margin-left:auto;display:flex;gap:4px">'+tailleButtons+'</div>'+
           '</div>'+
           '<div style="position:relative">'+
-            '<input id="scan-input" class="scan-input" type="text" inputmode="decimal" placeholder="ex : 623"'+
-              ' style="padding-right:70px" onkeydown="handleScan(event)"/>'+
+            '<input id="scan-input" class="scan-input" type="text" inputmode="decimal" placeholder="623 g ou scanner"'+
+              ' style="padding-right:70px" autocomplete="off" onkeydown="handleScan(event)" oninput="scanInputChanged()"/>'+
             '<span style="position:absolute;right:24px;top:50%;transform:translateY(-50%);font-size:36px;font-weight:700;color:#c8a96e;pointer-events:none">g</span>'+
           '</div>'+
           '<div id="feedback-box" style="min-height:56px;margin-top:12px"></div>'+
-          '<div style="font-size:16px;color:#777;text-align:center;margin-top:4px">Saisir en <strong>grammes</strong> · <strong>Entrée</strong> pour valider</div>'+
+          '<div style="font-size:16px;color:#777;text-align:center;margin-top:4px">Saisir le poids en <strong>grammes</strong> ou <strong>scanner le code-barres</strong> de l\'étiquette · <strong>Entrée</strong> pour valider</div>'+
         '</div>';
     } else {
       scanCard =
@@ -856,7 +868,7 @@ function renderRight(view){
         if(p[t].length>0){
           plaquesHtml += '<div style="margin-bottom:14px"><span class="badge badge-lg badge-'+t+'" style="margin-bottom:8px;display:inline-block">'+TAILLE_LABELS[t]+'</span><div>';
           p[t].forEach(function(poids,i){
-            plaquesHtml += '<span class="tag tag-lg">'+fmtG(poids)+'<span style="color:#888;font-size:15px;font-weight:400">= '+money(lineAmt(poids))+' CHF</span>'+
+            plaquesHtml += '<span class="tag tag-lg">'+(plIsLbl(poids)?'🏷 ≈':'')+fmtG(plKg(poids))+'<span style="color:#888;font-size:15px;font-weight:400">= '+money(plAmt(poids))+' CHF</span>'+
               '<button onclick="removePlaque(\''+t+'\','+i+')">×</button></span>';
           });
           plaquesHtml += '</div></div>';
@@ -870,8 +882,8 @@ function renderRight(view){
   } else {
     // FACTURE VIEW
     var flat = [];
-    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-    var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
+    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
+    var total = flat.reduce(function(s,x){ return s+x.amt; },0);
     var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
     var avgPoids = flat.length ? totalPoids/flat.length : 0;
 
@@ -897,9 +909,9 @@ function renderRight(view){
           '<tr>'+
             '<td style="color:#bbb;font-size:11px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
             '<td><span class="badge badge-'+x.taille+'">'+TAILLE_LABELS[x.taille]+'</span></td>'+
-            '<td>'+fmtKg(x.poids)+'</td>'+
+            '<td>'+(x.lbl?'≈ ':'')+fmtKg(x.poids)+(x.lbl?' <span title="prix lu sur l\'étiquette">🏷</span>':'')+'</td>'+
             '<td style="color:#999">'+prixKg.toFixed(2).replace('.',',')+' CHF</td>'+
-            '<td class="r">'+money(lineAmt(x.poids))+' CHF</td>'+
+            '<td class="r">'+money(x.amt)+' CHF</td>'+
           '</tr>';
       });
       content =
@@ -938,13 +950,40 @@ function setScanTaille(t){ scanTaille=t; renderRight('scan'); }
 // ═══════════════════════════════════════════════════════
 // SCAN
 // ═══════════════════════════════════════════════════════
-function handleScan(e){
-  if(e.key!=='Enter') return;
+// Douchette réglée sur un clavier AZERTY/US : les chiffres arrivent parfois comme « &é"'(-è_çà »
+var SCAN_KEYMAP = {'&':'1','é':'2','"':'3',"'":'4','(':'5','-':'6','§':'6','è':'7','_':'8','!':'8','ç':'9','à':'0',')':'0'};
+function barcodeDigits(raw){
+  var t = String(raw).replace(/[\s\r\n\t]+/g,'').replace(/^\]E0/,'');  // préfixe AIM éventuel
+  var mapped = t.split('').map(function(c){ return SCAN_KEYMAP.hasOwnProperty(c) ? SCAN_KEYMAP[c] : c; }).join('');
+  var d = mapped.replace(/\D/g,'');
+  // On ne traite comme code-barres que si presque tout est chiffre (pas « 623,5 »)
+  return (d.length>=12 && d.length<=14 && d.length >= mapped.length-2) ? d : '';
+}
+// Douchette sans touche Entrée à la fin : on valide dès qu'un EAN-13 complet et correct est arrivé
+function scanInputChanged(){
   var inp = document.getElementById('scan-input');
-  var raw = inp.value.trim().replace(',','.');
-  var g = parseFloat(raw);
+  var d = barcodeDigits(inp.value);
+  if(d.length===13 && ean13Ok(d)){
+    clearTimeout(scanInputChanged._t);
+    scanInputChanged._t = setTimeout(function(){
+      var again = barcodeDigits(inp.value);
+      if(again===d){ inp.value=''; handleBarcode(d); }
+    }, 120);   // laisse finir la frappe de la douchette
+  }
+}
+function handleScan(e){
+  if(e.key!=='Enter' && e.key!=='Tab') return;
+  var inp = document.getElementById('scan-input');
+  var rawFull = inp.value.trim();
+  if(e.key==='Tab'){ if(!barcodeDigits(rawFull)) return; e.preventDefault(); }
+  if(!rawFull) return;              // Entrée après un code déjà traité : rien à faire
   inp.value = '';
-  if(isNaN(g)||g<=0){ showFeedback(false,'Poids invalide'); return; }
+  // Code-barres d'étiquette (EAN-13 à prix variable, ex. 2100003056603)
+  var digits = barcodeDigits(rawFull);
+  if(digits){ handleBarcode(digits); return; }
+  var raw = rawFull.replace(',','.');
+  var g = parseFloat(raw);
+  if(isNaN(g)||g<=0 || !/^\d+(\.\d+)?$/.test(raw)){ showFeedback(false,'Saisie non reconnue : « '+rawFull+' » (ni un poids, ni un code-barres)'); return; }
   if(g > POIDS_MAX_G){ showFeedback(false,Math.round(g)+' g refusé — faute de frappe ? (max '+POIDS_MAX_G+' g)'); return; }
   var taille = scanTaille;
   var poids = g/1000;
@@ -961,6 +1000,53 @@ function handleScan(e){
 }
 
 // kind : true/'ok' (vert), false/'err' (rouge), 'warn' (orange)
+// ── Étiquettes du fournisseur ─────────────────────────────
+// EAN-13 « prix variable » : 2 chiffres de préfixe (20–29) + 5 chiffres article
+// + 5 chiffres prix en centimes + 1 chiffre de contrôle.
+// Ex. 21 00003 05660 3 → article 00003, prix 56,60 Fr.
+function ean13Ok(code){
+  var sum = 0;
+  for(var i=0;i<12;i++) sum += parseInt(code[i],10) * (i%2 ? 3 : 1);
+  return (10 - sum%10) % 10 === parseInt(code[12],10);
+}
+function tailleFromG(g){
+  if(g < TAILLE_RANGES.moyenne[0]) return 'petite';
+  if(g < TAILLE_RANGES.grande[0])  return 'moyenne';
+  return 'grande';
+}
+function handleBarcode(code){
+  if(code.length===14 && code[0]==='0') code = code.slice(1); // GTIN-14 → EAN-13
+  if(code.length===12) code = '0'+code;                        // UPC-A → EAN-13
+  if(code.length!==13 || !ean13Ok(code)){ showFeedback(false,'Code-barres illisible ou mal scanné ('+code+') — rescanne l\'étiquette.'); return; }
+  if(code[0]!=='2'){ showFeedback(false,'Ce code-barres ne contient pas de prix ('+code+'). Saisis le poids en grammes.'); return; }
+  var prix = parseInt(code.slice(7,12),10)/100;
+  if(!(prix>0)){ showFeedback(false,'Prix nul sur l\'étiquette — saisis le poids à la main.'); return; }
+  if(!(prixKg>0)){ showFeedback(false,'Prix au kg manquant.'); return; }
+  var g = Math.round(prix/prixKg*1000);          // poids estimé à partir du prix
+  var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
+  var p = plaques[selectedFacture];
+  var restant = function(t){ return (cmd[t]||0) - p[t].length; };
+
+  // Même étiquette déjà scannée pour cette commande ? (souvent : double scan)
+  var deja = TAILLE_KEYS.some(function(t){ return p[t].some(function(x){ return plIsLbl(x) && x.code===code; }); });
+
+  // Taille : celle qui correspond au poids, si la commande en attend encore
+  var tEst = tailleFromG(g);
+  var taille = restant(tEst) > 0 ? tEst : scanTaille;
+  p[taille].push({ kg:g/1000, prix:prix, code:code });
+
+  var msg = '🏷 '+money(prix)+' CHF  ·  ≈'+g+' g  ·  '+TAILLE_LABELS[taille];
+  var warn = [];
+  if(deja) warn.push('cette étiquette a déjà été scannée pour cette commande — même plaque scannée deux fois ? Sinon, ignore.');
+  if(taille!==tEst) warn.push('le poids correspond à une '+tEst+', mais la commande n\'en attend plus : ajoutée en '+taille+'.');
+  if(g > POIDS_MAX_G || g < 200) warn.push('poids estimé inhabituel : vérifie que le prix au kg de la session ('+money(prixKg)+') est le bon.');
+  pendingFeedback = warn.length ? {kind:'warn', msg: msg+' — '+warn.join(' ')} : {kind:'ok', msg: msg};
+  scanTaille = taille;
+  saveSession();
+  renderCmdList();
+  renderRight('scan');
+}
+
 function showFeedback(kind,msg){
   if(kind===true) kind='ok'; if(kind===false) kind='err';
   var box = document.getElementById('feedback-box');
@@ -1006,8 +1092,8 @@ function printInvoice(){
   var cmdNum = commandes.indexOf(cmd) + 1;
   var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
   var flat = [];
-  TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-  var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
+  TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
+  var total = flat.reduce(function(s,x){ return s+x.amt; },0);
   var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
   var today = new Date().toLocaleDateString('fr-CH');
 
@@ -1017,9 +1103,9 @@ function printInvoice(){
     return '<tr>'+
       '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
       '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
-      '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
+      '<td style="padding:9px 8px">'+(x.lbl?'≈ ':'')+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
       '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(lineAmt(x.poids))+' CHF</td>'+
+      '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(x.amt)+' CHF</td>'+
     '</tr>';
   }).join('');
 
@@ -1490,17 +1576,17 @@ function exportAllPDF(){
     var cmdNum = commandes.indexOf(cmd) + 1;
     var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
     var flat = [];
-    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:poids}); }); });
-    var total = flat.reduce(function(s,x){ return s+lineAmt(x.poids); },0);
+    TAILLE_KEYS.forEach(function(t){ (p[t]||[]).forEach(function(poids){ flat.push({taille:t,poids:plKg(poids),amt:plAmt(poids),lbl:plIsLbl(poids)}); }); });
+    var total = flat.reduce(function(s,x){ return s+x.amt; },0);
     var totalPoids = flat.reduce(function(s,x){ return s+x.poids; },0);
 
     var rows = flat.map(function(x,i){
       return '<tr>'+
         '<td style="color:#999;font-size:11px;padding:9px 8px">'+(i+1<10?'0'+(i+1):i+1)+'</td>'+
         '<td style="padding:9px 8px">'+tailleFr[x.taille]+'</td>'+
-        '<td style="padding:9px 8px">'+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
+        '<td style="padding:9px 8px">'+(x.lbl?'≈ ':'')+x.poids.toFixed(3).replace('.',',')+' kg</td>'+
         '<td style="padding:9px 8px;color:#666">'+prixKg.toFixed(2).replace('.',',')+' CHF/kg</td>'+
-        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(lineAmt(x.poids))+' CHF</td>'+
+        '<td style="padding:9px 8px;text-align:right;font-weight:600">'+money(x.amt)+' CHF</td>'+
       '</tr>';
     }).join('');
 
@@ -1625,7 +1711,7 @@ function savePay(){
 function invoiceTotal(cmd){
   var p = plaques[cmd.facture] || {};
   var t = 0;
-  TAILLE_KEYS.forEach(function(k){ (p[k]||[]).forEach(function(poids){ t += lineAmt(poids); }); });
+  TAILLE_KEYS.forEach(function(k){ (p[k]||[]).forEach(function(poids){ t += plAmt(poids); }); });
   return Math.round(t*100)/100;
 }
 
