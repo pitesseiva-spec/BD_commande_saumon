@@ -975,8 +975,9 @@ function removePlaque(taille,idx){
 // ═══════════════════════════════════════════════════════
 // Adresse du client sur la facture (lignes vides ignorées)
 function clientDetailHtml(cmd){
-  var lines = [cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean);
-  return lines.length ? '<div class="client-detail">'+lines.map(esc).join('<br>')+'</div>' : '';
+  var lines = [cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean).map(esc);
+  if(cmd.tel) lines.push('Tél. '+esc(cmd.tel));
+  return lines.length ? '<div class="client-detail">'+lines.join('<br>')+'</div>' : '';
 }
 
 // Ouvre la fenêtre d'impression ; prévient si le navigateur bloque les fenêtres pop-up
