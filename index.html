@@ -13,7 +13,9 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
 #hdr{position:fixed;top:0;left:0;right:0;height:56px;background:#1a1a1a;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:200}
 .logo{font-family:'Playfair Display','Georgia',serif;font-size:20px;color:#fff;font-weight:700;white-space:nowrap}
 .logo span{color:#c8a96e}
-#hdr-right{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+#hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+#hdr .btn{white-space:nowrap}
+#hdr-prix-wrap{white-space:nowrap}
 
 /* ── BANNIÈRE SESSION ── */
 #restore-banner{display:none;position:fixed;top:56px;left:0;right:0;background:#1a1a1a;border-bottom:2px solid #c8a96e;padding:10px 24px;z-index:190;align-items:center;justify-content:space-between;gap:12px}
@@ -35,7 +37,6 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
   z-index:100;
 }
 #cmd-list{flex:1;overflow-y:auto;min-height:0}
-#main-wrap{display:flow-root} /* évite que la marge de l'écran d'accueil se colle sous la bannière */
 
 #right-col{
   /* le décalage de 300px est déjà appliqué sur #main-wrap par showStep() */
@@ -56,7 +57,7 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
 .btn-gold:disabled{background:#ddd;color:#aaa;cursor:not-allowed;transform:none}
 .btn-ghost{background:transparent;color:#666;border:1px solid #ddd}.btn-ghost:hover{background:#fff}
 .card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
-.scan-input{font-size:28px;font-weight:700;width:100%;border:3px solid #c8a96e;border-radius:8px;padding:14px 20px;text-align:center;outline:none;background:#fffdf8;font-family:inherit;color:#1a1a1a;letter-spacing:2px}
+.scan-input{font-size:48px;font-weight:700;width:100%;border:3px solid #c8a96e;border-radius:10px;padding:16px 20px;text-align:center;outline:none;background:#fffdf8;font-family:inherit;color:#1a1a1a;letter-spacing:2px}
 .scan-input:focus{border-color:#1a1a1a;box-shadow:0 0 0 3px rgba(200,169,110,.2)}
 .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 .badge-petite{background:#e8f4e8;color:#2d6a2d}.badge-moyenne{background:#fff3e0;color:#b36a00}.badge-grande{background:#fce4ec;color:#ad1457}
@@ -66,7 +67,7 @@ body{background:#f5f2ed;font-family:'Source Sans 3','Georgia',sans-serif;color:#
 .cmd-row:hover{border-color:#c8a96e}.cmd-row.sel{border-color:#1a1a1a;background:#fffdf8}.cmd-row.ok{border-color:#4caf50}
 .tab{padding:7px 14px;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;border:none;font-family:inherit;transition:all .15s;background:transparent;color:#888}
 .tab.active{background:#1a1a1a;color:#fff}
-.feedback{padding:10px 16px;border-radius:6px;font-weight:700;text-align:center;animation:fi .2s;margin-top:8px}
+.feedback{padding:12px 16px;border-radius:6px;font-weight:700;font-size:19px;text-align:center;animation:fi .2s;margin-top:8px}
 .fb-warn{background:#fff3e0;color:#b36a00;border:1px solid #ffcc80}.fb-ok{background:#e8f4e8;color:#2d6a2d;border:1px solid #a5d6a7}.fb-err{background:#fce4ec;color:#ad1457;border:1px solid #f48fb1}
 @keyframes fi{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .tag{display:inline-flex;align-items:center;gap:5px;background:#f8f5f0;border:1px solid #e8e4de;border-radius:4px;padding:3px 8px;font-size:12px;font-weight:600;margin:2px}
@@ -87,6 +88,9 @@ td.r{text-align:right;font-weight:600}
 tfoot tr{border-top:2px solid #1a1a1a}
 tfoot td{padding:12px 8px;font-weight:700;font-size:13px}
 tfoot td.r{font-size:18px;color:#c8a96e}
+.badge.badge-lg{font-size:15px;padding:5px 12px}
+.tag.tag-lg{font-size:19px;padding:7px 12px;margin:4px}.tag.tag-lg button{font-size:22px;margin-left:4px}
+.prog.prog-lg{height:12px;border-radius:6px}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#c8a96e;border-radius:3px}
 </style>
 </head>
@@ -98,17 +102,20 @@ tfoot td.r{font-size:18px;color:#c8a96e}
     <span style="font-size:11px;color:#555;font-weight:400;margin-left:10px;letter-spacing:1px;font-family:sans-serif;text-transform:uppercase">Facturation</span>
   </div>
   <div id="hdr-right">
-    <span id="hdr-filename" style="font-size:11px;color:#666;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-    <input id="file-input" type="file" accept=".xlsx,.json" style="display:none"/>
+    <span id="hdr-filename" style="font-size:11px;color:#666;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <input id="file-input" type="file" accept=".xlsx" style="display:none"/>
+    <input id="json-input" type="file" accept=".json,application/json" style="display:none"/>
     <button class="btn btn-ghost" id="btn-open" style="font-size:11px;padding:5px 12px;color:#bbb;border-color:#3a3a3a" onclick="document.getElementById('file-input').click()">📂 Ouvrir</button>
     <span id="hdr-prix-wrap" style="display:none;align-items:center;gap:8px">
       <span style="color:#444">|</span>
       <span style="color:#888;font-size:11px">Prix/kg :</span>
       <span id="hdr-prix-val" style="color:#c8a96e;font-weight:700;font-size:14px"></span>
-      <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px;color:#888;border-color:#3a3a3a" onclick="editPrix()">Modifier</button>
+      <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px;color:#888;border-color:#3a3a3a" onclick="showStep('prix')">Modifier</button>
       <span style="color:#444">|</span>
-      <button class="btn btn-ghost" style="font-size:11px;padding:5px 12px;color:#bbb;border-color:#3a3a3a" onclick="downloadSessionFile()" title="Télécharger une copie de sauvegarde (.json) de toutes les saisies">💾 Sauvegarder</button>
       <button class="btn btn-gold" id="btn-export-all" style="font-size:11px;padding:5px 12px" onclick="exportAllPDF()">📥 Exporter tout</button>
+      <span style="color:#444">|</span>
+      <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;color:#bbb;border-color:#3a3a3a" onclick="exportSession()" title="Télécharger une copie de secours de la session (.json)">💾 Sauver</button>
+      <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;color:#bbb;border-color:#3a3a3a" onclick="document.getElementById('json-input').click()" title="Recharger une copie de secours de la session (.json)">📂 Charger</button>
       <span style="color:#444">|</span>
       <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;color:#e53935;border-color:#4a2020" onclick="resetAllEntries()">🗑 Effacer</button>
     </span>
@@ -159,8 +166,9 @@ tfoot td.r{font-size:18px;color:#c8a96e}
     <div class="drop" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div style="font-size:32px;margin-bottom:8px">📂</div>
       <div style="font-weight:600;font-size:14px;color:#555;margin-bottom:4px" id="drop-label">Cliquer ou glisser un fichier ici</div>
-      <div style="font-size:11px;color:#bbb">Format : .xlsx (Excel) — ou une sauvegarde .json</div>
+      <div style="font-size:11px;color:#bbb">Format : .xlsx (Excel) — ou une session .json sauvegardée</div>
     </div>
+    <button class="btn btn-ghost" style="margin-top:14px;font-size:12px" onclick="document.getElementById('json-input').click()">💾 Reprendre une session sauvegardée (.json)</button>
   </div>
 
   <!-- ÉTAPE 2 : prix -->
@@ -175,8 +183,7 @@ tfoot td.r{font-size:18px;color:#c8a96e}
       <span style="position:absolute;right:16px;top:50%;transform:translateY(-58%);font-size:13px;font-weight:700;color:#c8a96e">CHF/kg</span>
     </div>
     <div style="font-size:11px;color:#bbb;margin-bottom:16px">Entrée ou clic pour valider</div>
-    <button class="btn btn-gold" id="prix-go" style="width:100%;padding:13px;font-size:14px" onclick="confirmPrix()">Démarrer →</button>
-    <button class="btn btn-ghost" id="prix-cancel" style="width:100%;padding:11px;font-size:13px;margin-top:8px;display:none" onclick="cancelPrix()">Annuler</button>
+    <button class="btn btn-gold" style="width:100%;padding:13px;font-size:14px" onclick="confirmPrix()">Démarrer →</button>
   </div>
 
   <!-- ÉTAPE 3 : app (right-col) -->
@@ -209,15 +216,7 @@ var TAILLE_KEYS = ['petite','moyenne','grande'];
 var TAILLE_LABELS = {petite:'Petite (500–700g)',moyenne:'Moyenne (700–1000g)',grande:'Grande (1000–1500g)'};
 var TAILLE_RANGES = {petite:[500,700],moyenne:[700,1000],grande:[1000,1500]}; // en grammes
 var POIDS_MAX_G = 3000; // au-delà : presque sûrement une faute de frappe
-var POIDS_MIN_G = 100;  // en dessous : sans doute saisi en kg (0.623) au lieu de g (623)
 var pendingFeedback = null;
-var scanTailleManual = false; // true = taille choisie à la main pour la prochaine plaque
-
-function emptyPlaques(){ return {petite:[],moyenne:[],grande:[]}; }
-function cmdScanned(c){ var p=plaques[c.facture]||emptyPlaques(); return TAILLE_KEYS.reduce(function(s,t){ return s+(p[t]||[]).length; },0); }
-function cmdAttendu(c){ return TAILLE_KEYS.reduce(function(s,t){ return s+c[t]; },0); }
-// Complète = au moins autant de plaques que commandées (les changements de taille sont permis)
-function cmdComplete(c){ var a=cmdAttendu(c); return a>0 && cmdScanned(c)>=a; }
 
 function countScanned(){
   var total = 0;
@@ -254,25 +253,7 @@ function saveSession(){
     };
     localStorage.setItem(LS_KEY, JSON.stringify(session));
     updateSaveIndicator(ts);
-    saveSession._warned = false;
-  } catch(e) {
-    // Sauvegarde auto impossible (navigation privée, stockage plein…) : prévenir une fois
-    var el = document.getElementById('save-indicator');
-    if(el){ el.textContent = '⚠ Sauvegarde auto impossible'; el.style.color = '#e57373'; }
-    if(!saveSession._warned){
-      saveSession._warned = true;
-      showToast('⚠ Sauvegarde automatique impossible — utilise « 💾 Sauvegarder » régulièrement.', false);
-    }
-  }
-}
-
-function showEmptyRight(){
-  document.getElementById('right-panel').innerHTML =
-    '<div class="card" style="text-align:center;padding:70px 32px;color:#ccc">'+
-      '<div style="font-size:44px;margin-bottom:14px">←</div>'+
-      '<div style="font-size:15px;font-weight:600;color:#aaa">Sélectionne une commande</div>'+
-      '<div style="font-size:13px;margin-top:6px;color:#bbb">pour commencer le scan des plaques</div>'+
-    '</div>';
+  } catch(e) { /* silencieux */ }
 }
 
 function loadSession(){
@@ -293,69 +274,6 @@ function clearSession(){
   localStorage.removeItem(LS_KEY);
 }
 
-// ── Sauvegarde dans un fichier .json (copie de sécurité hors du navigateur) ──
-function downloadSessionFile(){
-  if(!commandes.length){ showToast('Rien à sauvegarder.', false); return; }
-  var d = new Date();
-  function z(n){ return String(n).padStart(2,'0'); }
-  var name = 'saumon_session_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'h'+z(d.getMinutes())+'.json';
-  var data = {
-    app: 'SaumonFestif', version: 1,
-    savedAt: d.toLocaleDateString('fr-CH')+' '+d.toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'}),
-    commandes: commandes, prixKg: prixKg, plaques: plaques, selectedFacture: selectedFacture
-  };
-  var blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-  showToast('✓ Sauvegarde téléchargée : '+name, true);
-}
-
-function loadSessionFile(file){
-  var reader = new FileReader();
-  reader.onload = function(e){
-    var s;
-    try {
-      s = JSON.parse(e.target.result);
-      if(!s || !Array.isArray(s.commandes) || !s.commandes.length || typeof s.plaques !== 'object') throw new Error();
-    } catch(err){
-      showStep(commandes.length && prixKg ? 'app' : 'file');
-      showFileError('Ce fichier .json n\'est pas une sauvegarde SaumonFestif valide.');
-      showToast('Fichier de sauvegarde invalide.', false);
-      return;
-    }
-    function apply(){
-      commandes = s.commandes;
-      prixKg = s.prixKg || 0;
-      plaques = s.plaques || {};
-      selectedFacture = s.selectedFacture || null;
-      saveSession();
-      document.getElementById('restore-banner').style.display = 'none';
-      adjustForBanner(false);
-      document.getElementById('hdr-filename').textContent = '📄 ' + file.name;
-      document.getElementById('btn-open').textContent = '🔄 Changer de fichier';
-      if(prixKg > 0){
-        restoreSession();
-        document.getElementById('hdr-filename').textContent = '📄 ' + file.name;
-        showToast('✓ Sauvegarde chargée ('+s.savedAt+')', true);
-      } else {
-        document.getElementById('prix-loaded-info').innerHTML = '✓ <strong>'+commandes.length+' commandes</strong> chargées depuis <em>'+esc(file.name)+'</em>';
-        document.getElementById('prix-loaded-info').style.display = 'block';
-        showStep('prix');
-      }
-    }
-    var scanned = countScanned();
-    if(scanned > 0){
-      showConfirmModal('📂 Charger cette sauvegarde ?',
-        'La session actuelle ('+scanned+' plaque'+(scanned>1?'s':'')+' scannée'+(scanned>1?'s':'')+') sera remplacée. Pense à la sauvegarder d\'abord si besoin.',
-        apply, 'Charger');
-    } else apply();
-  };
-  reader.readAsText(file);
-}
-
 function restoreSession(){
   // Session already loaded in state vars — just rebuild the UI
   var rb = document.getElementById('restore-banner');
@@ -371,27 +289,18 @@ function restoreSession(){
   // Re-select last selected command
   if(selectedFacture){
     var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
-    if(cmd){
-      if(!plaques[selectedFacture]) plaques[selectedFacture] = emptyPlaques();
-      scanTailleManual = false;
-      renderRight('scan');
-    } else {
-      selectedFacture = null;
-      showEmptyRight();
-    }
-  } else {
-    showEmptyRight();
+    if(cmd) renderRight('scan');
   }
-  try { var raw = localStorage.getItem(LS_KEY); if(raw){ var s=JSON.parse(raw); updateSaveIndicator(s.savedAt); } } catch(e){}
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){ var s=JSON.parse(raw); updateSaveIndicator(s.savedAt); }
 }
 
 function dismissRestore(){
-  // Compter les plaques de la session sauvegardée avant de tout effacer
   var scanned = countScanned();
   if(scanned > 0){
     showConfirmModal(
       '⚠ Abandonner la session précédente ?',
-      'Elle contient '+scanned+' plaque'+(scanned>1?'s':'')+' scannée'+(scanned>1?'s':'')+'. Elles seront définitivement perdues.',
+      'Elle contient '+scanned+' plaque'+(scanned>1?'s':'')+' scannée'+(scanned>1?'s':'')+'. Elles seront définitivement perdues (pense à exporter la session avant).',
       doDismissRestore,
       'Abandonner'
     );
@@ -431,17 +340,13 @@ window.addEventListener('load', function(){
 // STEPS
 // ═══════════════════════════════════════════════════════
 function adjustForBanner(visible){
-  // Hauteur réelle de la bannière (dépend du texte et de la largeur de l'écran)
-  var banner = document.getElementById('restore-banner');
-  var bannerH = (visible && banner) ? banner.offsetHeight : 0;
-  adjustForBanner._visible = visible;
+  var bannerH = visible ? 42 : 0;
   var topOffset = 56 + bannerH;
   var lc = document.getElementById('left-col');
   if(lc) lc.style.top = topOffset + 'px';
   var mw = document.getElementById('main-wrap');
   if(mw) mw.style.marginTop = topOffset + 'px';
 }
-window.addEventListener('resize', function(){ if(adjustForBanner._visible) adjustForBanner(true); });
 
 function showStep(step){
   document.getElementById('step-file').style.display = step==='file' ? 'block' : 'none';
@@ -460,9 +365,7 @@ function showStep(step){
 // FILE
 // ═══════════════════════════════════════════════════════
 document.getElementById('file-input').addEventListener('change', function(e){
-  var f = e.target.files[0];
-  if(f && /\.json$/i.test(f.name)) loadSessionFile(f);
-  else if(f) handleFile(f);
+  if(e.target.files[0]) handleFile(e.target.files[0]);
   e.target.value = '';
 });
 
@@ -472,11 +375,112 @@ dz.addEventListener('dragleave', function(){ dz.classList.remove('dov'); });
 dz.addEventListener('drop', function(e){
   e.preventDefault(); dz.classList.remove('dov');
   var f = e.dataTransfer.files[0];
-  if(f && /\.xlsx$/i.test(f.name)) handleFile(f);
-  else if(f && /\.json$/i.test(f.name)) loadSessionFile(f);
+  if(f && /\.json$/i.test(f.name)) importSessionFile(f);
+  else if(f && /\.xlsx$/i.test(f.name)) handleFile(f);
   else if(f && /\.xls$/i.test(f.name)) showFileError('Ancien format .xls non pris en charge — dans Excel : Fichier › Enregistrer sous › .xlsx');
   else showFileError('Format non supporté — utilise un fichier .xlsx');
 });
+
+document.getElementById('json-input').addEventListener('change', function(e){
+  if(e.target.files[0]) importSessionFile(e.target.files[0]);
+  e.target.value = '';
+});
+
+// ═══════════════════════════════════════════════════════
+// COPIE DE SECOURS : export / import de la session en .json
+// ═══════════════════════════════════════════════════════
+function exportSession(){
+  if(commandes.length === 0){ showToast('Aucune session à sauvegarder.', false); return; }
+  var d = new Date();
+  function z(n){ return String(n).padStart(2,'0'); }
+  var stamp = d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'h'+z(d.getMinutes());
+  var data = {
+    app: 'SaumonFestif',
+    format: 1,
+    exportedAt: d.toISOString(),
+    prixKg: prixKg,
+    commandes: commandes,
+    plaques: plaques,
+    selectedFacture: selectedFacture
+  };
+  var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'saumonfestif-session_'+stamp+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  var n = countScanned();
+  showToast('✓ Session exportée ('+commandes.length+' commandes, '+n+' plaque'+(n>1?'s':'')+')', true);
+}
+
+function importSessionFile(file){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var data;
+    try {
+      data = JSON.parse(e.target.result);
+      if(!data || data.app !== 'SaumonFestif' || !Array.isArray(data.commandes) || data.commandes.length === 0)
+        throw new Error('Ce fichier n\'est pas une session SaumonFestif.');
+    } catch(err){
+      var msg = (err instanceof SyntaxError) ? 'Fichier .json illisible.' : err.message;
+      showToast('✗ '+msg, false);
+      showFileError(msg);
+      return;
+    }
+
+    // Nettoyer les données reçues
+    var cmds = data.commandes.filter(function(c){ return c && c.facture; }).map(function(c){
+      var o = {};
+      ['date','facture','prenom','nom','email','tel','adresse','cp','ville'].forEach(function(k){ o[k] = String(c[k]==null?'':c[k]); });
+      TAILLE_KEYS.forEach(function(t){ var n = parseInt(c[t],10); o[t] = isNaN(n)||n<0 ? 0 : n; });
+      return o;
+    });
+    var pl = {};
+    var src = (data.plaques && typeof data.plaques==='object') ? data.plaques : {};
+    cmds.forEach(function(c){
+      var p = src[c.facture]; if(!p) return;
+      pl[c.facture] = {};
+      TAILLE_KEYS.forEach(function(t){
+        pl[c.facture][t] = (Array.isArray(p[t]) ? p[t] : []).map(Number).filter(function(x){ return isFinite(x) && x>0; });
+      });
+    });
+    var prix = parseFloat(data.prixKg);
+    var nPl = Object.keys(pl).reduce(function(s,f){ return s+TAILLE_KEYS.reduce(function(a,t){ return a+pl[f][t].length; },0); },0);
+
+    function apply(){
+      commandes = cmds;
+      plaques = pl;
+      prixKg = isFinite(prix) && prix>0 ? prix : 0;
+      selectedFacture = cmds.some(function(c){ return c.facture===data.selectedFacture; }) ? data.selectedFacture : null;
+      saveSession();
+      document.getElementById('file-error').style.display = 'none';
+      if(prixKg > 0){
+        restoreSession();
+      } else {
+        document.getElementById('restore-banner').style.display = 'none';
+        adjustForBanner(false);
+        document.getElementById('prix-loaded-info').innerHTML = '✓ <strong>'+cmds.length+' commandes</strong> chargées depuis la session';
+        showStep('prix');
+      }
+      document.getElementById('hdr-filename').textContent = '💾 ' + file.name;
+      showToast('✓ Session chargée : '+cmds.length+' commandes, '+nPl+' plaque'+(nPl>1?'s':''), true);
+    }
+
+    var current = countScanned();
+    if(current > 0){
+      showConfirmModal(
+        '📂 Remplacer la session actuelle ?',
+        'La session ouverte ('+current+' plaque'+(current>1?'s':'')+' scannée'+(current>1?'s':'')+') sera remplacée par celle du fichier ('+nPl+' plaque'+(nPl>1?'s':'')+'). Exporte-la d\'abord si tu veux la garder.',
+        apply,
+        'Remplacer'
+      );
+    } else {
+      apply();
+    }
+  };
+  reader.readAsText(file);
+}
 
 function showFileError(msg){
   var el = document.getElementById('file-error');
@@ -517,9 +521,6 @@ function handleFile(file){
       document.getElementById('restore-banner').style.display = 'none';
       adjustForBanner(false);
       saveSession();
-      showEmptyRight();
-      resetPrixScreen();
-      if(prixKg > 0) document.getElementById('prix-input').value = prixKg.toFixed(2);
       showStep('prix');
     }
 
@@ -541,46 +542,9 @@ function handleFile(file){
 // ═══════════════════════════════════════════════════════
 // PRIX
 // ═══════════════════════════════════════════════════════
-// Ouvrir l'écran prix depuis l'app : champ pré-rempli + bouton Annuler
-function editPrix(){
-  document.getElementById('prix-input').value = prixKg > 0 ? prixKg.toFixed(2) : '';
-  document.getElementById('prix-loaded-info').style.display = 'none';
-  document.getElementById('prix-go').textContent = 'Valider le nouveau prix';
-  document.getElementById('prix-cancel').style.display = 'block';
-  showStep('prix');
-}
-
-function cancelPrix(){
-  showStep('app');
-  if(selectedFacture) renderRight(currentView);
-}
-
-// Écran prix après chargement d'un fichier Excel
-function resetPrixScreen(){
-  document.getElementById('prix-loaded-info').style.display = 'block';
-  document.getElementById('prix-go').textContent = 'Démarrer →';
-  document.getElementById('prix-cancel').style.display = 'none';
-}
-
 function confirmPrix(){
-  var val = parseFloat(String(document.getElementById('prix-input').value).replace(',','.'));
+  var val = parseFloat(document.getElementById('prix-input').value);
   if(isNaN(val)||val<=0) return;
-  val = Math.round(val*100)/100;
-  var scanned = countScanned();
-  if(prixKg > 0 && val !== prixKg && scanned > 0){
-    showConfirmModal(
-      '⚠ Changer le prix au kg ?',
-      'Passer de '+money(prixKg)+' à '+money(val)+' CHF/kg recalcule les '+scanned+' plaque'+(scanned>1?'s':'')+' déjà scannée'+(scanned>1?'s':'')+
-      ' — y compris les factures déjà imprimées ou envoyées, qui ne correspondront plus.',
-      function(){ applyPrix(val); },
-      'Changer le prix'
-    );
-    return;
-  }
-  applyPrix(val);
-}
-
-function applyPrix(val){
   prixKg = val;
   document.getElementById('hdr-prix-val').textContent = val.toFixed(2).replace('.',',') + ' CHF';
   document.getElementById('hdr-prix-wrap').style.display = 'flex';
@@ -588,7 +552,6 @@ function applyPrix(val){
   document.getElementById('cmd-count').textContent = commandes.length;
   saveSession();
   showStep('app');
-  if(selectedFacture) renderRight(currentView);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -622,27 +585,20 @@ function renderCmdList(){
   }
 
   // Fonction pour surligner le terme cherché
-  // On cherche dans le texte brut, puis on échappe chaque morceau (évite de casser « & », « ' »…)
   function highlight(str){
-    str = String(str==null?'':str);
-    if(!q) return esc(str);
-    var lower = str.toLowerCase();
-    if(lower.length !== str.length) return esc(str); // cas exotique : pas de surlignage
-    var out = '', i = 0, idx;
-    while((idx = lower.indexOf(q, i)) >= 0){
-      out += esc(str.slice(i, idx)) +
-        '<mark style="background:#fff3cd;color:#1a1a1a;border-radius:2px;padding:0 1px">'+esc(str.slice(idx, idx+q.length))+'</mark>';
-      i = idx + q.length;
-    }
-    return out + esc(str.slice(i));
+    str = esc(str);
+    if(!q) return str;
+    var re = new RegExp('('+esc(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')', 'gi');
+    return str.replace(re, '<mark style="background:#fff3cd;color:#1a1a1a;border-radius:2px;padding:0 1px">$1</mark>');
   }
 
   var selectedEl = null;
 
   filtered.forEach(function(c){
-    var done = cmdScanned(c);
-    var tot  = cmdAttendu(c);
-    var isComplete = cmdComplete(c);
+    var p = plaques[c.facture] || {petite:[],moyenne:[],grande:[]};
+    var done = TAILLE_KEYS.reduce(function(s,t){ return s+p[t].length; },0);
+    var tot  = TAILLE_KEYS.reduce(function(s,t){ return s+c[t]; },0);
+    var isComplete = done===tot && tot>0;
     var isSel = selectedFacture===c.facture;
     var pct = tot===0 ? 0 : Math.min(100,(done/tot)*100);
     var div = document.createElement('div');
@@ -712,7 +668,12 @@ function resetAllEntries(){
       selectedFacture = null;
       saveSession();
       renderCmdList();
-      showEmptyRight();
+      document.getElementById('right-panel').innerHTML =
+        '<div class="card" style="text-align:center;padding:70px 32px;color:#ccc">'+
+          '<div style="font-size:44px;margin-bottom:14px">←</div>'+
+          '<div style="font-size:15px;font-weight:600;color:#aaa">Sélectionne une commande</div>'+
+          '<div style="font-size:13px;margin-top:6px;color:#bbb">pour commencer le scan des plaques</div>'+
+        '</div>';
       showToast('✓ Toutes les saisies ont été effacées.', true);
     }
   );
@@ -755,19 +716,14 @@ function showConfirmModal(title, subtitle, onConfirm, confirmLabel){
 
 function selectCmd(facture){
   selectedFacture = facture;
-  if(!plaques[facture]) plaques[facture]=emptyPlaques();
+  if(!plaques[facture]) plaques[facture]={petite:[],moyenne:[],grande:[]};
   // auto-set scanTaille
   var cmd = commandes.find(function(c){ return c.facture===facture; });
   var p = plaques[facture];
-  scanTailleManual = false;
   scanTaille = 'petite';
   for(var i=0;i<TAILLE_KEYS.length;i++){
     var t=TAILLE_KEYS[i];
     if(p[t].length < cmd[t]){ scanTaille=t; break; }
-  }
-  if(p[scanTaille].length >= cmd[scanTaille]){
-    // Tout est scanné : proposer par défaut la première taille commandée
-    for(var j=0;j<TAILLE_KEYS.length;j++){ if(cmd[TAILLE_KEYS[j]]>0){ scanTaille=TAILLE_KEYS[j]; break; } }
   }
   renderCmdList();
   renderRight('scan');
@@ -790,116 +746,108 @@ function renderRight(view){
   var tabs =
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">'+
       '<div style="display:flex;gap:4px;background:#ece9e4;border-radius:6px;padding:4px">'+
-        '<button class="tab'+(view==='scan'?' active':'')+'" onclick="renderRight(\'scan\')">⬛ Scanner</button>'+
-        '<button class="tab'+(view==='invoice'?' active':'')+'" onclick="renderRight(\'invoice\')">📄 Facture</button>'+
+        '<button class="tab'+(view==='scan'?' active':'')+'" style="font-size:15px;padding:9px 16px" onclick="renderRight(\'scan\')">⬛ Scanner</button>'+
+        '<button class="tab'+(view==='invoice'?' active':'')+'" style="font-size:15px;padding:9px 16px" onclick="renderRight(\'invoice\')">📄 Facture</button>'+
       '</div>'+
       '<div style="display:flex;align-items:center;gap:6px">'+
-        '<button style="cursor:'+(hasPrev?'pointer':'not-allowed')+';opacity:'+(hasPrev?'1':'0.3')+';padding:6px 16px;font-size:15px;background:#fff;border:1px solid #ddd;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasPrev?'true':'false')+') navigateCmd(-1)">◀</button>'+
-        '<span style="font-size:12px;color:#888;font-weight:600;min-width:54px;text-align:center">'+(cmdIndex+1)+' / '+commandes.length+'</span>'+
-        '<button style="cursor:'+(hasNext?'pointer':'not-allowed')+';opacity:'+(hasNext?'1':'0.3')+';padding:6px 16px;font-size:15px;background:#fff;border:1px solid #ddd;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasNext?'true':'false')+') navigateCmd(1)">▶</button>'+
+        '<button style="cursor:'+(hasPrev?'pointer':'not-allowed')+';opacity:'+(hasPrev?'1':'0.3')+';padding:9px 20px;font-size:20px;background:#fff;border:1px solid #ccc;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasPrev?'true':'false')+') navigateCmd(-1)">◀</button>'+
+        '<span style="font-size:17px;color:#555;font-weight:700;min-width:64px;text-align:center">'+(cmdIndex+1)+' / '+commandes.length+'</span>'+
+        '<button style="cursor:'+(hasNext?'pointer':'not-allowed')+';opacity:'+(hasNext?'1':'0.3')+';padding:9px 20px;font-size:20px;background:#fff;border:1px solid #ccc;border-radius:4px;font-family:inherit;line-height:1" onclick="if('+(hasNext?'true':'false')+') navigateCmd(1)">▶</button>'+
       '</div>'+
     '</div>';
 
   var clientCard =
     '<div class="card" style="margin-bottom:14px;display:flex;gap:20px;align-items:flex-start">'+
       '<div style="flex:1">'+
-        '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px">'+
-          '<span style="background:#1a1a1a;color:#c8a96e;font-size:11px;font-weight:700;border-radius:4px;padding:2px 8px;flex-shrink:0">'+(cmdIndex+1)+'</span>'+
+        '<div style="font-family:\'Playfair Display\',\'Georgia\',serif;font-size:30px;font-weight:700;display:flex;align-items:center;gap:12px">'+
+          '<span style="background:#1a1a1a;color:#c8a96e;font-size:18px;font-weight:700;border-radius:5px;padding:3px 11px;flex-shrink:0;font-family:inherit">'+(cmdIndex+1)+'</span>'+
           esc(cmd.prenom+' '+cmd.nom)+
         '</div>'+
-        '<div style="font-size:12px;color:#666;margin-top:3px">'+esc([cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean).join(', '))+'</div>'+
-        '<div style="font-size:12px;color:#999">'+esc([cmd.email, cmd.tel].filter(Boolean).join(' · '))+'</div>'+
+        '<div style="font-size:17px;color:#444;margin-top:6px">'+esc([cmd.adresse, (cmd.cp+' '+cmd.ville).trim()].filter(Boolean).join(', '))+'</div>'+
+        '<div style="font-size:16px;color:#666;margin-top:2px">'+esc([cmd.email, cmd.tel].filter(Boolean).join(' · '))+'</div>'+
       '</div>'+
       '<div style="text-align:right;flex-shrink:0">'+
-        '<div style="font-size:10px;color:#bbb;letter-spacing:1px">N° Facture</div>'+
-        '<div style="font-weight:700;font-size:15px">'+esc(cmd.facture)+'</div>'+
-        '<div style="font-size:10px;color:#bbb;margin-top:3px">'+totalScanned+'/'+totalAttendu+' plaques</div>'+
+        '<div style="font-size:13px;color:#888;letter-spacing:1px">N° Facture</div>'+
+        '<div style="font-weight:700;font-size:24px">'+esc(cmd.facture)+'</div>'+
+        '<div style="font-size:16px;color:#555;font-weight:600;margin-top:4px">'+totalScanned+'/'+totalAttendu+' plaques</div>'+
       '</div>'+
     '</div>';
 
   var content = '';
 
   if(view==='scan'){
-    // Prochaine taille encore à scanner (ordre petite → moyenne → grande)
+    // Find next needed taille
     var nextT = null;
     for(var i=0;i<TAILLE_KEYS.length;i++){
       var t=TAILLE_KEYS[i];
       if(p[t].length < cmd[t]){ nextT=t; break; }
     }
-    // Choix manuel (changement de taille / plaque en plus) : valable pour la prochaine plaque.
-    // Sinon : garder la taille active tant qu'il en reste à scanner, puis passer à la suivante.
-    if(!scanTailleManual && nextT && !(cmd[scanTaille] > 0 && p[scanTaille].length < cmd[scanTaille])) scanTaille = nextT;
-    var complete = totalScanned >= totalAttendu && totalAttendu > 0;
+    // Garder la taille choisie à la main tant qu'il en reste à scanner
+    if(nextT && !(cmd[scanTaille] > 0 && p[scanTaille].length < cmd[scanTaille])) scanTaille = nextT;
 
-    // Progress bars (toutes les tailles sont cliquables, même non commandées)
+    // Progress bars
     var progBars = '';
     TAILLE_KEYS.forEach(function(t){
       var done=p[t].length, tot=cmd[t];
-      var pct=tot===0?(done>0?100:0):Math.min(100,(done/tot)*100);
-      var isDone=done>=tot&&tot>0;
-      var isOver=done>tot;
-      var isActive=scanTaille===t;
+      var pct=tot===0?100:Math.min(100,(done/tot)*100);
+      var isDone=done===tot&&tot>0;
+      var isActive=scanTaille===t&&tot>0&&!isDone;
       progBars +=
-        '<div style="cursor:pointer;opacity:'+(tot===0&&done===0&&!isActive?0.35:1)+'" onclick="setScanTaille(\''+t+'\')" title="Scanner la prochaine plaque dans cette taille">'+
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">'+
-            '<span class="badge badge-'+t+'">'+t+'</span>'+
-            '<span style="font-size:12px;font-weight:700;color:'+(isOver?'#b36a00':isDone?'#4caf50':'#1a1a1a')+'">'+done+'/'+tot+(isOver?' (+'+(done-tot)+')':'')+'</span>'+
+        '<div style="cursor:'+(tot>0?'pointer':'default')+';opacity:'+(tot===0?0.35:1)+'"'+
+          (tot>0?' onclick="setScanTaille(\''+t+'\')"':'')+'>'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+            '<span class="badge badge-lg badge-'+t+'">'+t+'</span>'+
+            '<span style="font-size:26px;font-weight:700;color:'+(isDone?'#4caf50':'#1a1a1a')+'">'+done+'/'+tot+'</span>'+
           '</div>'+
-          '<div class="prog"><div class="prog-fill'+(isDone&&!isOver?' done':'')+'" style="width:'+pct+'%'+(isOver?';background:#ffb74d':'')+'"></div></div>'+
-          (isActive?'<div style="font-size:9px;color:#c8a96e;margin-top:3px;font-weight:700">▲ EN COURS</div>':'')+
+          '<div class="prog prog-lg"><div class="prog-fill'+(isDone?' done':'')+'" style="width:'+pct+'%"></div></div>'+
+          (isActive?'<div style="font-size:14px;color:#b8975a;margin-top:6px;font-weight:700">▲ EN COURS</div>':'')+
         '</div>';
     });
 
-    var progCard = '<div class="card" style="margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">'+progBars+'</div></div>';
+    var progCard = '<div class="card" style="margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px">'+progBars+'</div></div>';
 
-    // Boutons de taille : les trois, pour permettre un changement de taille
+    // Taille buttons
     var tailleButtons = '';
     TAILLE_KEYS.forEach(function(t){
-      tailleButtons += '<button class="badge badge-'+t+'" title="'+TAILLE_LABELS[t]+'" style="cursor:pointer;opacity:'+(cmd[t]>0||scanTaille===t?1:0.55)+';border:'+(scanTaille===t?'2px solid #1a1a1a':'2px solid transparent')+'" onclick="setScanTaille(\''+t+'\')">'+t[0].toUpperCase()+'</button>';
+      if(cmd[t]>0) tailleButtons += '<button class="badge badge-'+t+'" style="cursor:pointer;font-size:20px;padding:8px 18px;border:'+(scanTaille===t?'2px solid #1a1a1a':'2px solid transparent')+'" onclick="setScanTaille(\''+t+'\')">'+t[0].toUpperCase()+'</button>';
     });
 
-    // Note quand la taille active ne correspond pas à ce qui reste à scanner
-    var note = '';
-    if(cmd[scanTaille] === 0)
-      note = 'Taille non commandée — la plaque sera ajoutée en plus (ou en remplacement d\'une autre taille).';
-    else if(p[scanTaille].length >= cmd[scanTaille])
-      note = 'Toutes les plaques '+scanTaille+' sont déjà scannées — celle-ci sera en plus.';
-
-    var doneBanner = complete ?
-      '<div style="display:flex;align-items:center;gap:12px;background:#f0faf0;border:2px solid #a5d6a7;border-radius:8px;padding:12px 16px;margin-bottom:14px">'+
-        '<span style="font-size:22px">✅</span>'+
-        '<div style="flex:1;font-weight:700;font-size:14px;color:#2d6a2d">Toutes les plaques commandées sont scannées'+
-          (totalScanned>totalAttendu?' <span style="color:#b36a00;font-weight:600">(+'+(totalScanned-totalAttendu)+' en plus)</span>':'')+'</div>'+
-        '<button class="btn btn-gold" onclick="renderRight(\'invoice\')">Générer la facture →</button>'+
-      '</div>' : '';
-
-    var scanCard =
-      doneBanner+
-      '<div class="card" style="margin-bottom:14px">'+
-        '<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px">'+
-          '<span style="font-size:13px;color:#666">'+(complete?'Plaque supplémentaire :':'Taille active :')+'</span>'+
-          '<span class="badge badge-'+scanTaille+'">'+TAILLE_LABELS[scanTaille]+'</span>'+
-          '<div style="margin-left:auto;display:flex;gap:4px">'+tailleButtons+'</div>'+
-        '</div>'+
-        (note?'<div style="font-size:12px;color:#b36a00;background:#fff8ee;border:1px solid #ffe0b2;border-radius:5px;padding:6px 10px;margin-bottom:10px">ℹ '+note+'</div>':'')+
-        '<div style="position:relative">'+
-          '<input id="scan-input" class="scan-input" type="text" inputmode="decimal" placeholder="ex : 623"'+
-            ' style="padding-right:56px'+(complete?';font-size:22px;padding-top:10px;padding-bottom:10px;border-color:#ddd':'')+'" onkeydown="handleScan(event)"/>'+
-          '<span style="position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:#c8a96e;pointer-events:none">g</span>'+
-        '</div>'+
-        '<div id="feedback-box" style="min-height:44px;margin-top:10px"></div>'+
-        '<div style="font-size:12px;color:#bbb;text-align:center;margin-top:4px">Saisir en <strong>grammes</strong> ('+POIDS_MIN_G+'–'+POIDS_MAX_G+' g) · <strong>Entrée</strong> pour valider · clic sur une taille pour la changer</div>'+
-      '</div>';
+    var scanCard = '';
+    if(nextT){
+      scanCard =
+        '<div class="card" style="margin-bottom:14px">'+
+          '<div style="margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
+            '<span style="font-size:18px;color:#444">Taille active :</span>'+
+            '<span class="badge badge-'+scanTaille+'" style="font-size:18px;padding:6px 14px">'+TAILLE_LABELS[scanTaille]+'</span>'+
+            '<div style="margin-left:auto;display:flex;gap:4px">'+tailleButtons+'</div>'+
+          '</div>'+
+          '<div style="position:relative">'+
+            '<input id="scan-input" class="scan-input" type="text" inputmode="decimal" placeholder="ex : 623"'+
+              ' style="padding-right:70px" onkeydown="handleScan(event)"/>'+
+            '<span style="position:absolute;right:24px;top:50%;transform:translateY(-50%);font-size:36px;font-weight:700;color:#c8a96e;pointer-events:none">g</span>'+
+          '</div>'+
+          '<div id="feedback-box" style="min-height:56px;margin-top:12px"></div>'+
+          '<div style="font-size:16px;color:#777;text-align:center;margin-top:4px">Saisir en <strong>grammes</strong> · <strong>Entrée</strong> pour valider</div>'+
+        '</div>';
+    } else {
+      scanCard =
+        '<div class="card" style="margin-bottom:14px;text-align:center;padding:28px;background:#f0faf0;border:2px solid #a5d6a7">'+
+          '<div style="font-size:44px">✅</div>'+
+          '<div style="font-weight:700;font-size:24px;color:#2d6a2d;margin-top:8px">Toutes les plaques sont scannées !</div>'+
+          '<div id="feedback-box" style="margin-top:6px"></div>'+
+          '<button class="btn btn-gold" style="margin-top:16px;font-size:18px;padding:13px 26px" onclick="renderRight(\'invoice\')">Générer la facture →</button>'+
+        '</div>';
+    }
 
     // Scanned plaques
     var plaquesHtml = '';
     if(TAILLE_KEYS.some(function(t){ return p[t].length>0; })){
-      plaquesHtml = '<div class="card"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:12px">Plaques scannées</div>';
+      plaquesHtml = '<div class="card"><div style="font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#777;margin-bottom:14px">Plaques scannées</div>';
       TAILLE_KEYS.forEach(function(t){
         if(p[t].length>0){
-          plaquesHtml += '<div style="margin-bottom:10px"><span class="badge badge-'+t+'" style="margin-bottom:6px;display:inline-block">'+TAILLE_LABELS[t]+'</span><div>';
+          plaquesHtml += '<div style="margin-bottom:14px"><span class="badge badge-lg badge-'+t+'" style="margin-bottom:8px;display:inline-block">'+TAILLE_LABELS[t]+'</span><div>';
           p[t].forEach(function(poids,i){
-            plaquesHtml += '<span class="tag">'+fmtG(poids)+'<span style="color:#bbb;font-size:10px">= '+money(lineAmt(poids))+' CHF</span>'+
+            plaquesHtml += '<span class="tag tag-lg">'+fmtG(poids)+'<span style="color:#888;font-size:15px;font-weight:400">= '+money(lineAmt(poids))+' CHF</span>'+
               '<button onclick="removePlaque(\''+t+'\','+i+')">×</button></span>';
           });
           plaquesHtml += '</div></div>';
@@ -953,11 +901,6 @@ function renderRight(view){
               'Aperçu facture</div>'+
             '<button class="btn btn-gold" onclick="printInvoice()">🖨 Imprimer / PDF</button>'+
           '</div>'+
-          (totalScanned < totalAttendu ?
-            '<div style="background:#fff3e0;color:#b36a00;border:1px solid #ffcc80;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:13px;font-weight:600">'+
-              '⚠ Facture incomplète : '+totalScanned+' plaque'+(totalScanned>1?'s':'')+' scannée'+(totalScanned>1?'s':'')+' sur '+totalAttendu+' commandée'+(totalAttendu>1?'s':'')+'. '+
-              '<a href="#" onclick="renderRight(\'scan\');return false" style="color:#b36a00">Terminer le scan</a>'+
-            '</div>' : '')+
           '<table>'+
             '<thead><tr><th>#</th><th>Taille</th><th>Poids</th><th>Prix/kg</th><th class="r">Montant</th></tr></thead>'+
             '<tbody>'+rows+'</tbody>'+
@@ -981,7 +924,7 @@ function renderRight(view){
   pendingFeedback = null;
 }
 
-function setScanTaille(t){ scanTaille=t; scanTailleManual=true; renderRight('scan'); }
+function setScanTaille(t){ scanTaille=t; renderRight('scan'); }
 
 // ═══════════════════════════════════════════════════════
 // SCAN
@@ -992,23 +935,14 @@ function handleScan(e){
   var raw = inp.value.trim().replace(',','.');
   var g = parseFloat(raw);
   inp.value = '';
-  if(raw==='' ){ return; }
-  if(!/^\d+(\.\d+)?\s*g?$/i.test(raw) || isNaN(g) || g<=0){ showFeedback(false,'« '+raw+' » : poids invalide — saisir un nombre de grammes, ex. 623'); return; }
-  if(g < POIDS_MIN_G){ showFeedback(false,raw+' refusé — trop léger. Saisis le poids en grammes (ex. 623, pas 0.623).'); return; }
+  if(isNaN(g)||g<=0){ showFeedback(false,'Poids invalide'); return; }
   if(g > POIDS_MAX_G){ showFeedback(false,Math.round(g)+' g refusé — faute de frappe ? (max '+POIDS_MAX_G+' g)'); return; }
   var taille = scanTaille;
-  var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
-  if(!plaques[selectedFacture]) plaques[selectedFacture] = emptyPlaques();
-  var extra = cmd && plaques[selectedFacture][taille].length >= cmd[taille];
   var poids = g/1000;
   plaques[selectedFacture][taille].push(poids);
-  scanTailleManual = false; // le choix manuel ne vaut que pour cette plaque
   var rg = TAILLE_RANGES[taille];
-  var msgs = [];
-  if(extra) msgs.push(cmd[taille]===0 ? 'taille '+taille+' non commandée' : 'plaque '+taille+' en plus de la commande');
-  if(g < rg[0] || g > rg[1]) msgs.push('hors fourchette '+rg[0]+'–'+rg[1]+' g');
-  if(msgs.length){
-    pendingFeedback = {kind:'warn', msg:Math.round(g)+' g ajouté ('+taille+'), mais : '+msgs.join(' ; ')+'. Vérifie ou supprime avec ×.'};
+  if(g < rg[0] || g > rg[1]){
+    pendingFeedback = {kind:'warn', msg:Math.round(g)+' g ajouté, mais hors fourchette '+rg[0]+'–'+rg[1]+' g ('+taille+'). Vérifie ou supprime avec ×.'};
   } else {
     pendingFeedback = {kind:'ok', msg:'+'+Math.round(g)+' g  ·  '+TAILLE_LABELS[taille]};
   }
@@ -1045,11 +979,6 @@ function clientDetailHtml(cmd){
   return lines.length ? '<div class="client-detail">'+lines.map(esc).join('<br>')+'</div>' : '';
 }
 
-// Script injecté dans la fenêtre d'impression : attend le chargement des polices
-// (au plus 3 s, pour fonctionner aussi hors connexion) avant d'ouvrir la boîte d'impression
-var PRINT_WHEN_READY = 'window.onload=function(){var done=false;function go(){if(done)return;done=true;setTimeout(function(){window.print();},150);}'+
-  'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go,go);}else{go();}setTimeout(go,3000);};';
-
 // Ouvre la fenêtre d'impression ; prévient si le navigateur bloque les fenêtres pop-up
 function openPrintWindow(html){
   var w = window.open('','_blank');
@@ -1061,19 +990,9 @@ function openPrintWindow(html){
   w.document.close();
 }
 
-function printInvoice(force){
+function printInvoice(){
   var cmd = commandes.find(function(c){ return c.facture===selectedFacture; });
   if(!cmd) return;
-  var nScan = cmdScanned(cmd), nAtt = cmdAttendu(cmd);
-  if(!force && nScan < nAtt){
-    showConfirmModal(
-      '⚠ Facture incomplète',
-      'Seulement '+nScan+' plaque'+(nScan>1?'s':'')+' scannée'+(nScan>1?'s':'')+' sur '+nAtt+' commandée'+(nAtt>1?'s':'')+'. La facture ne comptera que les plaques scannées.',
-      function(){ printInvoice(true); },
-      'Imprimer quand même'
-    );
-    return;
-  }
   var cmdNum = commandes.indexOf(cmd) + 1;
   var p = plaques[cmd.facture]||{petite:[],moyenne:[],grande:[]};
   var flat = [];
@@ -1193,7 +1112,7 @@ function printInvoice(force){
 
 /* FOOTER ÉCOLE */
 '<div class="footer">Merci pour votre commande &nbsp;·&nbsp; Paiement à réception &nbsp;·&nbsp; Emis le '+today+'</div>'+
-'<scr'+'ipt>'+PRINT_WHEN_READY+'<\/scr'+'ipt>'+
+'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
 '<\/bo'+'dy><\/html>';
 
 
@@ -1266,8 +1185,6 @@ function parseXLSX(arrayBuffer){
     var v = String(header[col].v).toLowerCase().trim();
     if(v==='date')                                           colMap.date    = col;
     if(v.includes('facture'))                                colMap.facture = col;
-    // « N° commande », « Numéro de commande », « Commande »… accepté comme numéro de facture
-    if(/^(n°|n°|no\.?|nr\.?|num[ée]ro|#|id)?\s*(de\s+)?commande$/.test(v)) colMap.commande = col;
     if(v==='prenom'||v==='prénom'||v==='firstname')          colMap.prenom  = col;
     if(v==='nom'||v==='name'||v==='lastname')                colMap.nom     = col;
     if(v.includes('email')||v.includes('mail'))              colMap.email   = col;
@@ -1280,18 +1197,7 @@ function parseXLSX(arrayBuffer){
     if(v.startsWith('grande'))                               colMap.grande  = col;
   });
 
-  if(!colMap.facture) colMap.facture = colMap.commande;
-  if(!colMap.facture){
-    var found = Object.keys(header).map(function(k){ return String(header[k].v).trim(); }).filter(Boolean);
-    throw new Error('Colonne « N° Facture » ou « N° commande » introuvable. Colonnes trouvées : '+found.join(', '));
-  }
-
-  // Numéros suisses enregistrés comme nombres par Excel : le 0 initial a disparu (789306203 → 0789306203)
-  function fixTel(s){
-    if(/^[1-9]\d{8}$/.test(s)) return '0'+s;
-    if(/^41\d{9}$/.test(s)) return '+'+s;
-    return s;
-  }
+  if(!colMap.facture) throw new Error('Colonne N Facture introuvable. Verifie le format du fichier.');
 
   function toInt(v){
     if(v===undefined||v===null||v==='') return 0;
@@ -1325,7 +1231,7 @@ function parseXLSX(arrayBuffer){
       prenom:  get(r,'prenom'),
       nom:     get(r,'nom'),
       email:   get(r,'email'),
-      tel:     fixTel(get(r,'tel')),
+      tel:     get(r,'tel'),
       adresse: get(r,'adresse'),
       cp:      get(r,'cp'),
       ville:   get(r,'ville'),
@@ -1549,30 +1455,17 @@ function inflateRaw(src, expectedSize){
 // EXPORT TOUTES LES FACTURES — PDF multi-pages natif
 // Ouvre une page par commande puis la boîte d’impression (« Enregistrer en PDF »)
 // ═══════════════════════════════════════════════════════
-function exportAllPDF(confirmed){
+function exportAllPDF(){
   var btn = document.getElementById('btn-export-all');
   var orig = btn.textContent;
 
-  // Seules les commandes complètes sont exportées ; les incomplètes sont signalées
-  var facturesAvecPlaques = commandes.filter(cmdComplete);
-  var incompletes = commandes.filter(function(c){ return !cmdComplete(c) && cmdAttendu(c) > 0; });
+  var facturesAvecPlaques = commandes.filter(function(c){
+    var p = plaques[c.facture]||{petite:[],moyenne:[],grande:[]};
+    return TAILLE_KEYS.some(function(t){ return p[t].length>0; });
+  });
 
   if(facturesAvecPlaques.length===0){
-    showToast(incompletes.length ? 'Aucune commande complète à exporter ('+incompletes.length+' encore incomplète'+(incompletes.length>1?'s':'')+').' : 'Aucune plaque scannée.', false);
-    return;
-  }
-
-  if(!confirmed && incompletes.length){
-    var noms = incompletes.slice(0,8).map(function(c){
-      return '<li>N° '+(commandes.indexOf(c)+1)+' · '+esc(c.prenom+' '+c.nom)+' <span style="color:#aaa">('+cmdScanned(c)+'/'+cmdAttendu(c)+')</span></li>';
-    }).join('') + (incompletes.length>8 ? '<li>… et '+(incompletes.length-8)+' autre'+(incompletes.length-8>1?'s':'')+'</li>' : '');
-    showConfirmModal(
-      '⚠ '+incompletes.length+' commande'+(incompletes.length>1?'s':'')+' incomplète'+(incompletes.length>1?'s':''),
-      (incompletes.length>1?'Elles ne seront':'Elle ne sera')+' <strong>pas</strong> exportée'+(incompletes.length>1?'s':'')+' :<ul style="margin:8px 0 0 18px;line-height:1.6">'+noms+'</ul>',
-      function(){ exportAllPDF(true); },
-      (facturesAvecPlaques.length>1?'Exporter les '+facturesAvecPlaques.length+' complètes':'Exporter la commande complète')
-    );
-    var cb = document.getElementById('modal-confirm'); if(cb) cb.style.background = '#c8a96e';
+    alert('Aucune plaque scannée. Scannez d\'abord les plaques de chaque commande.');
     return;
   }
 
@@ -1678,13 +1571,39 @@ function exportAllPDF(confirmed){
 '@media print{.page{padding:24px 32px}}'+
 '<\/style><\/head><bo'+'dy>'+
 pages+
-'<scr'+'ipt>'+PRINT_WHEN_READY+'<\/scr'+'ipt>'+
+'<scr'+'ipt>window.onload=function(){window.print();}<\/scr'+'ipt>'+
 '<\/bo'+'dy><\/html>';
 
   btn.textContent = orig;
   btn.disabled = false;
 
   openPrintWindow(html);
+}
+
+
+
+function showDebug(){
+  var msg = 'commandes.length = ' + commandes.length + '\n\n';
+  msg += 'selectedFacture = ' + selectedFacture + '\n\n';
+  msg += 'localStorage key = ' + LS_KEY + '\n';
+  var raw = localStorage.getItem(LS_KEY);
+  if(raw){
+    try {
+      var s = JSON.parse(raw);
+      msg += 'localStorage.commandes.length = ' + (s.commandes ? s.commandes.length : 'null') + '\n';
+    } catch(e){ msg += 'localStorage parse error\n'; }
+  } else {
+    msg += 'localStorage: vide\n';
+  }
+  msg += '\nPremières commandes:\n';
+  for(var i=0;i<Math.min(commandes.length,5);i++){
+    msg += (i+1)+'. '+commandes[i].prenom+' '+commandes[i].nom+' (P:'+commandes[i].petite+' M:'+commandes[i].moyenne+' G:'+commandes[i].grande+')\n';
+  }
+  if(commandes.length > 5){
+    msg += '...\n';
+    msg += commandes.length+'. '+commandes[commandes.length-1].prenom+' '+commandes[commandes.length-1].nom+'\n';
+  }
+  alert(msg);
 }
 
 </script>
